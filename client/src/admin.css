@@ -331,7 +331,133 @@
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body,
+  .admin-root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    min-height: auto !important;
+  }
+
   .no-print {
     display: none !important;
+  }
+
+  .admin-root main,
+  .container-fluid {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  .eco-print-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .eco-kpi-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+  }
+
+  .eco-kpi-col {
+    width: 25% !important;
+    flex: 0 0 25% !important;
+  }
+
+  .eco-charts-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .eco-chart-main {
+    width: 62% !important;
+    flex: 0 0 62% !important;
+  }
+
+  .eco-chart-side {
+    width: 38% !important;
+    flex: 0 0 38% !important;
+  }
+
+  .eco-card,
+  .admin-root .card {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .admin-root .card-header {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+  }
+
+  .admin-root .text-muted {
+    color: #475569 !important;
+  }
+
+  .admin-root .text-primary {
+    color: #0d631b !important;
+  }
+
+  .trend-scroll-wrap,
+  .table-responsive {
+    overflow: visible !important;
+  }
+
+  .trend-chart-bg {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    min-width: 0 !important;
+    height: 170px !important;
+  }
+
+  .trend-bar {
+    width: 14px !important;
+    min-height: 8px !important;
+    background: #16a34a !important;
+    border: 1px solid #0d631b !important;
+  }
+
+  .progress {
+    background: #e2e8f0 !important;
+  }
+
+  .progress-bar.bg-success {
+    background: #16a34a !important;
+  }
+
+  .kpi-icon {
+    background: #e8f5e9 !important;
+    color: #0d631b !important;
+  }
+
+  .kpi-icon.orange {
+    background: #fff3e0 !important;
+    color: #ff6f00 !important;
+  }
+
+  .admin-root .table {
+    color: #0f172a !important;
+    --bs-table-bg: #ffffff;
+    --bs-table-border-color: #cbd5e1;
+  }
+
+  thead.table-light {
+    --bs-table-bg: #f1f5f9 !important;
+    --bs-table-color: #0f172a !important;
   }
 }
