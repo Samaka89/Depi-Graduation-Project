@@ -1,0 +1,87 @@
+import { Router } from "express";
+import Pickup from "../models/Pickup.js";
+import Address from "../models/Address.js";
+import Notification from "../models/Notification.js";
+import { requireAuth } from "../middleware/auth.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+
+const router = Router();
+router.use(requireAuth);
+
+router.get(
+  "/",
+  asyncHandler(async (req, res) => {
+    const pickups = await Pickup.find({ user: req.user._id })
+      .populate("address")
+      .sort({ createdAt: -1 });
+    res.json({ pickups });
+  })
+);
+
+router.post(
+  "/",
+  asyncHandler(async (req, res) => {
+    const { address, wasteTypes, pickupDate, pickupTime, instructions } = req.body;
+    if (!address || !Array.isArray(wasteTypes) || !wasteTypes.length || !pickupDate || !pickupTime) {
+      return res.status(400).json({ message: "Address, waste type, date and time are required." });
+    }
+    const ownedAddress = await Address.findOne({ _id: address, user: req.user._id });
+    if (!ownedAddress) {
+      return res.status(400).json({ message: "Please choose one of your saved addresses." });
+    }
+    if (new Date(pickupDate) < new Date(new Date().toDateString())) {
+      return res.status(400).json({ message: "Pickup date cannot be in the past." });
+    }
+
+    const pickup = await Pickup.create({
+      user: req.user._id,
+      address,
+      addressSnapshot: {
+        street: ownedAddress.street,
+        city: ownedAddress.city,
+        zipCode: ownedAddress.zip || "",
+      },
+      wasteTypes,
+      wasteType: wasteTypes[0] || "Mixed",
+      pickupDate,
+      pickupTime,
+      instructions,
+    });
+
+    await Notification.create({
+      targetRole: "admin",
+      title: "New Pickup Request",
+      message: `${req.user.name} scheduled #${pickup.requestCode} (${wasteTypes.join(", ")}).`,
+      link: "/admin/pickups",
+    });
+
+    res.status(201).json({ message: "Pickup request submitted.", pickup });
+  })
+);
+
+router.get(
+  "/:id",
+  asyncHandler(async (req, res) => {
+    const pickup = await Pickup.findOne({ _id: req.params.id, user: req.user._id }).populate(
+      "address"
+    );
+    if (!pickup) return res.status(404).json({ message: "Request not found." });
+    res.json({ pickup });
+  })
+);
+
+router.patch(
+  "/:id/cancel",
+  asyncHandler(async (req, res) => {
+    const pickup = await Pickup.findOne({ _id: req.params.id, user: req.user._id });
+    if (!pickup) return res.status(404).json({ message: "Request not found." });
+    if (!["Pending", "Confirmed"].includes(pickup.status)) {
+      return res.status(400).json({ message: "This request can no longer be cancelled." });
+    }
+    pickup.status = "Cancelled";
+    await pickup.save();
+    res.json({ message: "Request cancelled.", pickup });
+  })
+);
+
+export default router;

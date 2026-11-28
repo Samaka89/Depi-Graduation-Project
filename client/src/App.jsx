@@ -1,0 +1,152 @@
+import { useEffect, useState } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { adminApi, api, getAdminToken, getUserToken } from "./api";
+import { useAutoRefresh } from "./sync";
+import HomePage from "./pages/HomePage";
+import { AuthPage, ForgotPasswordPage, ResetPasswordPage } from "./pages/AuthPages";
+import CustomerShell from "./pages/CustomerPages";
+import AdminLoginPage from "./pages/AdminLoginPage";
+import AdminLayout from "./pages/AdminLayout";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
+import AdminPickupsPage from "./pages/AdminPickupsPage";
+import AdminBinRequestsPage from "./pages/AdminBinRequestsPage";
+import AdminCrudPage from "./pages/AdminCrudPage";
+import NotFoundPage from "./pages/NotFoundPage";
+
+export default function App() {
+  const [customerUser, setCustomerUser] = useState(null);
+  const [adminUser, setAdminUser] = useState(null);
+  const [ready, setReady] = useState(false);
+  const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
+
+  const toggleDark = () => setDark((d) => !d);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
+
+  async function syncSessions() {
+    const loadCustomer = api("/auth/me")
+      .then((res) => setCustomerUser(res.user))
+      .catch(() => {
+        if (getUserToken()) localStorage.removeItem("gaya_user_token");
+        setCustomerUser(null);
+      });
+
+    const loadAdmin = adminApi
+      .get("/auth/admin-me")
+      .then((res) => setAdminUser(res.data.user))
+      .catch(() => {
+        if (getAdminToken()) localStorage.removeItem("gaya_admin_token");
+        setAdminUser(null);
+      });
+
+    await Promise.allSettled([loadCustomer, loadAdmin]);
+    setReady(true);
+  }
+
+  useAutoRefresh(syncSessions, [], 0, "auth");
+
+  if (!ready) return <div className="loader">Loading Gaya Loop...</div>;
+
+  return (
+    <Routes>
+      {/* Public Home & Customer Auth */}
+      <Route
+        path="/home"
+        element={<HomePage user={customerUser} dark={dark} toggleDark={toggleDark} />}
+      />
+      <Route
+        path="/auth"
+        element={
+          customerUser ? (
+            <Navigate to="/" replace />
+          ) : (
+            <AuthPage onAuth={setCustomerUser} dark={dark} toggleDark={toggleDark} />
+          )
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={<ForgotPasswordPage dark={dark} toggleDark={toggleDark} />}
+      />
+      <Route
+        path="/reset-password"
+        element={<ResetPasswordPage dark={dark} toggleDark={toggleDark} />}
+      />
+
+      {/* Secret Admin Login Endpoint (Isolated from Customer Auth) */}
+      <Route
+        path="/eco-ctrl-74x"
+        element={
+          <AdminLoginPage
+            user={adminUser}
+            setUser={setAdminUser}
+            dark={dark}
+            toggleDark={toggleDark}
+          />
+        }
+      />
+
+      {/* Protected Admin Console (Isolated Admin Session) */}
+      {adminUser?.role === "admin" ? (
+        <Route
+          path="/admin"
+          element={
+            <AdminLayout
+              user={adminUser}
+              setUser={setAdminUser}
+              dark={dark}
+              toggleDark={toggleDark}
+            />
+          }
+        >
+          <Route path="dashboard" element={<AdminDashboardPage />} />
+          <Route path="pickups" element={<AdminPickupsPage />} />
+          <Route path="bin-requests" element={<AdminBinRequestsPage />} />
+          <Route path="users" element={<AdminCrudPage resource="users" />} />
+          <Route path="drivers" element={<AdminCrudPage resource="drivers" />} />
+          <Route path="factories" element={<AdminCrudPage resource="factories" />} />
+          <Route path="bins" element={<AdminCrudPage resource="bins" />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
+        </Route>
+      ) : (
+        <Route path="/admin/*" element={<Navigate to="/" replace />} />
+      )}
+
+      {/* Customer Workspace or Public Home */}
+      {customerUser ? (
+        <Route
+          path="/*"
+          element={
+            <CustomerShell
+              user={customerUser}
+              setUser={setCustomerUser}
+              dark={dark}
+              toggleDark={toggleDark}
+            />
+          }
+        />
+      ) : (
+        <>
+          <Route path="/" element={<HomePage user={null} dark={dark} toggleDark={toggleDark} />} />
+          <Route path="/login" element={<Navigate to="/auth" replace />} />
+          <Route path="/register" element={<Navigate to="/auth" replace />} />
+          <Route path="/schedule" element={<Navigate to="/auth" replace />} />
+          <Route path="/bin-requests" element={<Navigate to="/auth" replace />} />
+          <Route path="/history" element={<Navigate to="/auth" replace />} />
+          <Route path="/addresses" element={<Navigate to="/auth" replace />} />
+          <Route path="/rewards" element={<Navigate to="/auth" replace />} />
+          <Route path="/profile" element={<Navigate to="/auth" replace />} />
+        </>
+      )}
+
+      {/* 404 Not Found */}
+      <Route
+        path="*"
+        element={<NotFoundPage user={customerUser} dark={dark} toggleDark={toggleDark} />}
+      />
+    </Routes>
+  );
+}
