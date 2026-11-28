@@ -475,10 +475,22 @@
     print-color-adjust: exact !important;
   }
 
+  :root,
+  [data-bs-theme="dark"],
   html,
   body,
   .admin-root,
   [data-bs-theme="dark"] .admin-root {
+    --bs-body-color: #0f172a !important;
+    --bs-body-bg: #ffffff !important;
+    --bs-emphasis-color: #0f172a !important;
+    --bs-secondary-color: #475569 !important;
+    --bs-border-color: #cbd5e1 !important;
+    --bs-table-color: #0f172a !important;
+    --bs-table-bg: #ffffff !important;
+    --bs-table-striped-color: #0f172a !important;
+    --bs-table-hover-color: #0f172a !important;
+    color-scheme: light !important;
     display: block !important;
     background: #ffffff !important;
     color: #0f172a !important;
@@ -502,10 +514,11 @@
   .admin-root main,
   .container-fluid {
     display: block !important;
-    padding: 0 !important;
+    padding: 0 5px !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   .admin-print-page {
@@ -691,9 +704,18 @@
   .admin-root .table,
   [data-bs-theme="dark"] .admin-root .table {
     color: #0f172a !important;
-    --bs-table-bg: #ffffff;
-    --bs-table-border-color: #cbd5e1;
+    --bs-table-color: #0f172a !important;
+    --bs-table-color-state: #0f172a !important;
+    --bs-table-bg: #ffffff !important;
+    --bs-table-border-color: #cbd5e1 !important;
     font-size: 11px !important;
+  }
+
+  .admin-root .table > :not(caption) > * > *,
+  [data-bs-theme="dark"] .admin-root .table > :not(caption) > * > * {
+    color: #0f172a !important;
+    background-color: #ffffff !important;
+    border-bottom-color: #cbd5e1 !important;
   }
 
   .admin-root .table th,
@@ -702,7 +724,11 @@
   }
 
   thead.table-light,
-  [data-bs-theme="dark"] thead.table-light {
+  thead.table-light > tr > th,
+  [data-bs-theme="dark"] thead.table-light,
+  [data-bs-theme="dark"] thead.table-light > tr > th {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
     --bs-table-bg: #f1f5f9 !important;
     --bs-table-color: #0f172a !important;
   }

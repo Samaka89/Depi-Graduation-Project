@@ -161,6 +161,21 @@ export default function AdminDashboardPage() {
   const totalWasteKg = wasteDistribution.reduce((sum, w) => sum + (w.totalKg || 0), 0);
   const fleetPct = kpis.totalDrivers > 0 ? Math.round((kpis.activeDrivers / kpis.totalDrivers) * 100) : 0;
 
+  function handleExportPdf() {
+    const root = document.documentElement;
+    const prevTheme = root.getAttribute("data-bs-theme");
+    if (prevTheme === "dark") {
+      root.setAttribute("data-bs-theme", "light");
+    }
+    const restore = () => {
+      if (prevTheme) root.setAttribute("data-bs-theme", prevTheme);
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.print();
+    setTimeout(restore, 500);
+  }
+
   return (
     <div className="d-flex flex-column gap-4 admin-print-page">
       {/* Executive PDF Header (Print Only) */}
@@ -213,7 +228,7 @@ export default function AdminDashboardPage() {
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handleExportPdf}
             className="btn btn-primary btn-sm px-3 rounded-3 d-flex align-items-center gap-1"
           >
             <Download size={15} /> Export PDF
@@ -414,7 +429,10 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Executive Print Footer */}
-      <div className="print-report-footer d-none d-print-flex justify-content-between align-items-center pt-2 border-top small text-muted">
+      <div
+        className="print-report-footer d-none d-print-flex justify-content-between align-items-center pt-2 border-top text-muted"
+        style={{ fontSize: "10px" }}
+      >
         <span>Gaya Loop Smart Recycling Platform · Automated Operations Summary</span>
         <span>
           Total Fleet: {kpis.activeDrivers}/{kpis.totalDrivers} Active · Total CO₂ Impact Tracked
