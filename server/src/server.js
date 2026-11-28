@@ -14,9 +14,16 @@ import adminRoutes from "./routes/admin.js";
 import binRequestRoutes from "./routes/binRequests.js";
 import notificationRoutes from "./routes/notifications.js";
 
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
+if (!process.env.VERCEL) {
+  try {
+    dns.setServers(["8.8.8.8", "1.1.1.1"]);
+  } catch {
+    // Ignore local DNS override failure
+  }
+}
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(
@@ -41,7 +48,23 @@ app.use(
   })
 );
 
+let dbPromise = null;
+async function ensureDb() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!dbPromise) {
+    dbPromise = mongoose.connect(config.mongoUri).catch((err) => {
+      dbPromise = null;
+      throw err;
+    });
+  }
+  await dbPromise;
+}
+
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "Gaya Loop API" }));
+app.use("/api", async (_req, _res, next) => {
+  await ensureDb();
+  next();
+});
 app.use("/api/auth", authRoutes);
 app.use("/api/addresses", addressRoutes);
 app.use("/api/pickups", pickupRoutes);
@@ -62,15 +85,18 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ message: "Server error. Please try again later." });
 });
 
-mongoose
-  .connect(config.mongoUri)
-  .then(() => {
-    console.log("MongoDB connected");
-    app.listen(config.port, () =>
-      console.log(`Gaya Loop API running on http://localhost:${config.port}`)
-    );
-  })
-  .catch((err) => {
-    console.error("MongoDB connection failed:", err.message);
-    process.exit(1);
-  });
+if (!process.env.VERCEL) {
+  ensureDb()
+    .then(() => {
+      console.log("MongoDB connected");
+      app.listen(config.port, () =>
+        console.log(`Gaya Loop API running on http://localhost:${config.port}`)
+      );
+    })
+    .catch((err) => {
+      console.error("MongoDB connection failed:", err.message);
+      process.exit(1);
+    });
+}
+
+export default app;

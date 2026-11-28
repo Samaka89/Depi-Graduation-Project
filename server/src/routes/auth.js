@@ -23,10 +23,13 @@ const publicUser = (user) => ({
 const issueToken = (user) =>
   jwt.sign({ sub: user._id.toString(), role: user.role }, config.jwtSecret, { expiresIn: "7d" });
 
+const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+
 function setRoleCookie(res, cookieName, token) {
   res.cookie(cookieName, token, {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: "/",
   });
@@ -218,12 +221,22 @@ router.post(
 );
 
 router.post("/logout", (_req, res) => {
-  res.clearCookie("user_token", { path: "/" });
+  res.clearCookie("user_token", {
+    path: "/",
+    httpOnly: true,
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
+  });
   res.json({ message: "Logged out successfully." });
 });
 
 router.post("/admin-logout", (_req, res) => {
-  res.clearCookie("admin_token", { path: "/" });
+  res.clearCookie("admin_token", {
+    path: "/",
+    httpOnly: true,
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
+  });
   res.json({ message: "Admin logged out successfully." });
 });
 

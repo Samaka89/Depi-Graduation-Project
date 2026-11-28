@@ -1,7 +1,9 @@
 import axios from "axios";
 import { notifyDataChanged } from "./sync";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? "/api" : "http://localhost:5000/api");
 
 export const getUserToken = () => localStorage.getItem("gaya_user_token");
 export const getAdminToken = () => localStorage.getItem("gaya_admin_token");
