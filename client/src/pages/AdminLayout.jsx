@@ -124,7 +124,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-grow-1 d-flex flex-column" style={{ minWidth: 0 }}>
+      <div className="admin-content-wrap flex-grow-1 d-flex flex-column" style={{ minWidth: 0 }}>
         <header className="no-print admin-header border-bottom px-3 px-md-4 py-2 py-md-3 d-flex justify-content-between align-items-center sticky-top shadow-sm">
           <div className="d-flex align-items-center gap-2">
             <button
