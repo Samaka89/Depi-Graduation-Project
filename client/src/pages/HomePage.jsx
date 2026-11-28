@@ -330,7 +330,7 @@ export default function HomePage({ user, dark, toggleDark }) {
           </div>
         </div>
         <div className="home-footer-bottom">
-          © {new Date().getFullYear()} Gaya Loop — GreenEco Platform.
+          © {new Date().getFullYear()} Gaya Loop — Smart Recycling Platform.
         </div>
       </footer>
     </div>

@@ -64,7 +64,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
         <div className="mb-4 px-2 d-flex justify-content-between align-items-start">
           <div>
             <h4 className="fw-bold text-primary d-flex align-items-center gap-2 mb-0">
-              <span className="material-symbols-outlined fs-3">eco</span> GreenEco
+              <span className="material-symbols-outlined fs-3">eco</span> Gaya Loop
             </h4>
             <small
               className="text-muted text-uppercase fw-bold"
@@ -220,7 +220,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
           <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
             <div className="modal-content rounded-4 border-0 shadow">
               <div className="modal-header border-0 pb-0">
-                <h5 className="modal-title fw-bold text-primary">GreenEco Help Center</h5>
+                <h5 className="modal-title fw-bold text-primary">Gaya Loop Help Center</h5>
                 <button type="button" className="btn-close" onClick={() => setHelpOpen(false)} />
               </div>
               <div className="modal-body small text-muted d-grid gap-2">
