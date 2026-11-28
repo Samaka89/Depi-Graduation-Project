@@ -60,6 +60,7 @@ async function ensureDb() {
   await dbPromise;
 }
 
+app.get("/", (_req, res) => res.json({ status: "ok", service: "Gaya Loop API", health: "/api/health" }));
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "Gaya Loop API" }));
 app.use("/api", async (_req, _res, next) => {
   await ensureDb();
