@@ -2,12 +2,31 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import rateLimit from "express-rate-limit";
 import User from "../models/User.js";
 import { config } from "../config.js";
 import { requireAuth, requireAdminAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 25,
+  message: { message: "Too many authentication attempts. Please wait 15 minutes." },
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+});
+
+function resolveResetBaseUrl(req) {
+  const allowed = config.clientOrigin
+    .split(",")
+    .map((x) => x.trim().replace(/\/+$/, ""))
+    .filter((x) => x && x !== "*");
+  const reqOrigin = String(req.headers.origin || "").replace(/\/+$/, "");
+  if (reqOrigin && allowed.includes(reqOrigin)) return reqOrigin;
+  return allowed[0] || "http://localhost:5173";
+}
 
 const publicUser = (user) => ({
   id: user._id,
@@ -105,6 +124,7 @@ router.post(
 
 router.post(
   "/verify-email",
+  authLimiter,
   asyncHandler(async (req, res) => {
     const cleanEmail = String(req.body.email || "").toLowerCase().trim();
     const code = String(req.body.code || "").trim();
@@ -140,6 +160,7 @@ router.post(
 
 router.post(
   "/resend-verification",
+  authLimiter,
   asyncHandler(async (req, res) => {
     const cleanEmail = String(req.body.email || "").toLowerCase().trim();
     const user = await User.findOne({ email: cleanEmail });
@@ -162,6 +183,7 @@ router.post(
 
 router.post(
   "/login",
+  authLimiter,
   asyncHandler(async (req, res) => {
     const { email, password } = req.body;
     const cleanEmail = String(email || "").toLowerCase().trim();
@@ -194,6 +216,7 @@ router.post(
 
 router.post(
   "/admin-login",
+  authLimiter,
   asyncHandler(async (req, res) => {
     const { email, password } = req.body;
     const cleanEmail = String(email || "").toLowerCase().trim();
@@ -242,6 +265,7 @@ router.post("/admin-logout", (_req, res) => {
 
 router.post(
   "/forgot-password",
+  authLimiter,
   asyncHandler(async (req, res) => {
     const cleanEmail = String(req.body.email || "").toLowerCase().trim();
     if (!cleanEmail) {
@@ -258,8 +282,7 @@ router.post(
     user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
     await user.save();
 
-    const frontendUrl =
-      req.headers.origin || config.clientOrigin.split(",")[0]?.trim() || "http://localhost:5173";
+    const frontendUrl = resolveResetBaseUrl(req);
     const resetUrl = `${frontendUrl}/reset-password?token=${rawToken}`;
 
     res.json({
@@ -273,6 +296,7 @@ router.post(
 
 router.post(
   "/reset-password",
+  authLimiter,
   asyncHandler(async (req, res) => {
     const { token, password, confirmPassword } = req.body;
     if (!token || !password) {

@@ -11,7 +11,16 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 const router = Router();
 router.use(requireAdminAuth);
 
-// ── Admin Notifications ──────────────────────────────────
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function csvCell(value) {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 router.get(
   "/notifications",
   asyncHandler(async (req, res) => {
@@ -33,7 +42,6 @@ router.patch(
   })
 );
 
-// ── Dashboard Analytics ──────────────────────────────────
 router.get(
   "/dashboard",
   asyncHandler(async (req, res) => {
@@ -115,10 +123,10 @@ router.get(
     const limit = 8;
     const filter = {};
     if (req.query.status && req.query.status !== "all") {
-      filter.status = new RegExp(`^${req.query.status}$`, "i");
+      filter.status = new RegExp(`^${escapeRegex(req.query.status)}$`, "i");
     }
     if (req.query.search?.trim()) {
-      const regex = new RegExp(req.query.search.trim(), "i");
+      const regex = new RegExp(escapeRegex(req.query.search.trim()), "i");
       filter.$or = [{ requestCode: regex }, { wasteType: regex }, { wasteTypes: regex }];
     }
 
@@ -164,7 +172,9 @@ router.get(
         p.status,
         p.driverId?.name || "Unassigned",
         p.pointsAwarded,
-      ].join(",")
+      ]
+        .map(csvCell)
+        .join(",")
     );
 
     res.setHeader("Content-Type", "text/csv");
@@ -294,10 +304,10 @@ router.get(
     const limit = 8;
     const filter = {};
     if (req.query.status && req.query.status !== "all") {
-      filter.status = new RegExp(`^${req.query.status}$`, "i");
+      filter.status = new RegExp(`^${escapeRegex(req.query.status)}$`, "i");
     }
     if (req.query.search?.trim()) {
-      const regex = new RegExp(req.query.search.trim(), "i");
+      const regex = new RegExp(escapeRegex(req.query.search.trim()), "i");
       filter.$or = [{ requestCode: regex }, { binTypes: regex }];
     }
 
@@ -343,7 +353,6 @@ router.patch(
   })
 );
 
-// ── Active Drivers & Factories Lookups + CRUD ────────────
 router.get(
   "/drivers/active",
   asyncHandler(async (_req, res) => {
