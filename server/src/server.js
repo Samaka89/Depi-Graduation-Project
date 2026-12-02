@@ -44,7 +44,7 @@ app.use(
     limit: 2000,
     message: { message: "Too many requests, please try again shortly." },
     standardHeaders: "draft-7",
-    legacyHeaders: false,
+    legacyHeaders: true,
   })
 );
 

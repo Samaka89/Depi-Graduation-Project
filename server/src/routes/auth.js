@@ -15,7 +15,7 @@ const authLimiter = rateLimit({
   limit: 25,
   message: { message: "Too many authentication attempts. Please wait 15 minutes." },
   standardHeaders: "draft-7",
-  legacyHeaders: false,
+  legacyHeaders: true,
 });
 
 function resolveResetBaseUrl(req) {
@@ -68,6 +68,7 @@ function isStrongPassword(pw) {
 
 router.post(
   "/register",
+  authLimiter,
   asyncHandler(async (req, res) => {
     const { name, email, phone = "", password, confirmPassword } = req.body;
     if (!name?.trim() || !email?.trim() || !password) {
