@@ -7,6 +7,7 @@ import User from "../models/User.js";
 import { config } from "../config.js";
 import { requireAuth, requireAdminAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { isServerMailerEnabled, sendServerAuthEmail } from "../utils/mailer.js";
 
 const router = Router();
 
@@ -113,13 +114,25 @@ router.post(
       });
     }
 
-    res.status(201).json({
-      message: "Verification code generated. Check your email.",
+    const emailSent = await sendServerAuthEmail({
+      toEmail: user.email,
+      toName: user.name,
+      verifyCode,
+      message: `Your Gaya Loop email verification code is: ${verifyCode} (valid for 15 minutes).`,
+      customTemplate: process.env.EMAILJS_VERIFY_TEMPLATE_ID || "",
+    });
+
+    const payload = {
+      message: emailSent
+        ? "Verification code sent to your email."
+        : "Verification code generated. Check your email.",
       requiresVerification: true,
+      emailSent,
       email: user.email,
       name: user.name,
-      verifyCode,
-    });
+    };
+    if (!emailSent) payload.verifyCode = verifyCode;
+    res.status(201).json(payload);
   })
 );
 
@@ -173,12 +186,22 @@ router.post(
     user.emailVerifyExpires = new Date(Date.now() + 15 * 60 * 1000);
     await user.save();
 
-    res.json({
-      message: "New verification code generated.",
+    const emailSent = await sendServerAuthEmail({
+      toEmail: user.email,
+      toName: user.name,
+      verifyCode,
+      message: `Your Gaya Loop email verification code is: ${verifyCode} (valid for 15 minutes).`,
+      customTemplate: process.env.EMAILJS_VERIFY_TEMPLATE_ID || "",
+    });
+
+    const payload = {
+      message: emailSent ? "New verification code sent to your email." : "New verification code generated.",
+      emailSent,
       email: user.email,
       name: user.name,
-      verifyCode,
-    });
+    };
+    if (!emailSent) payload.verifyCode = verifyCode;
+    res.json(payload);
   })
 );
 
@@ -275,6 +298,13 @@ router.post(
 
     const user = await User.findOne({ email: cleanEmail });
     if (!user || user.role === "admin") {
+      if (isServerMailerEnabled()) {
+        return res.json({
+          message: "If an account exists for this email, a reset link has been sent.",
+          emailSent: true,
+          email: cleanEmail,
+        });
+      }
       return res.status(404).json({ message: "No account found with this email." });
     }
 
@@ -286,12 +316,23 @@ router.post(
     const frontendUrl = resolveResetBaseUrl(req);
     const resetUrl = `${frontendUrl}/reset-password?token=${rawToken}`;
 
-    res.json({
-      message: "Password reset link generated.",
+    const emailSent = await sendServerAuthEmail({
+      toEmail: user.email,
+      toName: user.name,
+      resetLink: resetUrl,
+      message: `Reset your Gaya Loop password using this link (valid 15 minutes): ${resetUrl}`,
+    });
+
+    const payload = {
+      message: emailSent
+        ? "If an account exists for this email, a reset link has been sent."
+        : "Password reset link generated.",
+      emailSent,
       email: user.email,
       name: user.name,
-      resetUrl,
-    });
+    };
+    if (!emailSent) payload.resetUrl = resetUrl;
+    res.json(payload);
   })
 );
 

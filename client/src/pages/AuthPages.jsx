@@ -70,20 +70,25 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
     setMsg("");
   }
 
-  async function sendVerifyEmail(email, name, code) {
+  async function sendVerifyEmail(data) {
+    if (data.emailSent) {
+      setMsg(`Verification code sent to ${data.email}. Check your inbox.`);
+      setDevCode("");
+      return;
+    }
     const sent = await sendAuthEmail({
-      toEmail: email,
-      toName: name,
-      verifyCode: code,
-      message: `Your Gaya Loop email verification code is: ${code} (valid for 15 minutes).`,
+      toEmail: data.email,
+      toName: data.name,
+      verifyCode: data.verifyCode,
+      message: `Your Gaya Loop email verification code is: ${data.verifyCode} (valid for 15 minutes).`,
       customTemplate: import.meta.env.VITE_EMAILJS_VERIFY_TEMPLATE_ID,
     });
     if (sent) {
-      setMsg(`Verification code sent to ${email}. Check your inbox.`);
+      setMsg(`Verification code sent to ${data.email}. Check your inbox.`);
       setDevCode("");
     } else {
       setMsg("Verification code ready! Add EmailJS keys in client/.env to email this code.");
-      setDevCode(code);
+      setDevCode(data.verifyCode);
     }
   }
 
@@ -112,7 +117,7 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
         });
         setVerifyCode("");
         setMode("verify");
-        await sendVerifyEmail(data.email, data.name, data.verifyCode);
+        await sendVerifyEmail(data);
         return;
       }
 
@@ -131,7 +136,7 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
             method: "POST",
             body: JSON.stringify({ email: form.email }),
           });
-          await sendVerifyEmail(resent.email, resent.name, resent.verifyCode);
+          await sendVerifyEmail(resent);
         } catch (resendErr) {
           setError(resendErr.message);
         }
@@ -152,7 +157,7 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
         method: "POST",
         body: JSON.stringify({ email: form.email }),
       });
-      await sendVerifyEmail(data.email, data.name, data.verifyCode);
+      await sendVerifyEmail(data);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -352,6 +357,11 @@ export function ForgotPasswordPage({ dark, toggleDark }) {
         method: "POST",
         body: JSON.stringify({ email }),
       });
+
+      if (data.emailSent) {
+        setMsg(data.message || `Password reset email sent to ${data.email}. Check your inbox.`);
+        return;
+      }
 
       const sent = await sendAuthEmail({
         toEmail: data.email,
