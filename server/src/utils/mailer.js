@@ -30,9 +30,11 @@ export async function sendServerAuthEmail({
         to_email: toEmail,
         email: toEmail,
         to_name: toName,
-        passcode: verifyCode,
+        passcode: verifyCode || resetLink,
         verify_code: verifyCode,
-        time: new Date(Date.now() + 15 * 60 * 1000).toLocaleString(),
+        time: new Date(Date.now() + 15 * 60 * 1000).toLocaleString("en-US", {
+          timeZone: "Africa/Cairo",
+        }),
         reset_link: resetLink,
         message,
       },
