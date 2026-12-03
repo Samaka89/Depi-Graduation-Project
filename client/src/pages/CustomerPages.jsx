@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import {
   Leaf,
   LayoutDashboard,
@@ -10,28 +10,43 @@ import {
   UserRound,
   LogOut,
   Plus,
-  Trash2,
-  Edit,
   Recycle,
   CheckCircle2,
   Package,
   Menu,
   Bell,
+  Languages,
+  CalendarClock,
+  Truck,
+  Sparkles,
 } from "lucide-react";
 import { api } from "../api";
 import { useAutoRefresh } from "../sync";
+import { useLang } from "../i18n";
 import ThemeToggle from "../ThemeToggle";
+import AddressMapModal from "../components/AddressMapModal";
 import NotFoundPage from "./NotFoundPage";
 
 const NAV_LINKS = [
-  ["Overview", "/", LayoutDashboard],
-  ["Schedule pickup", "/schedule", CalendarPlus],
-  ["Bin Requests", "/bin-requests", Package],
-  ["Pickup history", "/history", History],
-  ["Saved addresses", "/addresses", MapPin],
-  ["Rewards & impact", "/rewards", Gift],
-  ["My profile", "/profile", UserRound],
+  ["overview", "/", LayoutDashboard],
+  ["schedule", "/schedule", CalendarPlus],
+  ["binRequests", "/bin-requests", Package],
+  ["smartBins", "/smart-bins", Recycle],
+  ["history", "/history", History],
+  ["rewards", "/rewards", Gift],
+  ["profile", "/profile", UserRound],
 ];
+
+const WASTE_POINT_RATES = {
+  Electronics: 25,
+  Metals: 20,
+  Plastics: 15,
+  Glass: 12,
+  "Paper & Cardboard": 10,
+  Organic: 8,
+};
+
+const PICKUP_STEPS = ["Pending", "Assigned", "In Progress", "Completed", "Awarded"];
 
 function Head({ tag, title, desc, action }) {
   return (
@@ -59,6 +74,33 @@ function StatusBadge({ status }) {
   return <span className={"status " + status.toLowerCase().replaceAll(" ", "-")}>{status}</span>;
 }
 
+function PickupTimeline({ status, driver }) {
+  if (status === "Cancelled") {
+    return <span className="timeline-cancelled">Cancelled</span>;
+  }
+  const normalized = status === "Confirmed" ? "Pending" : status;
+  const activeIdx = Math.max(PICKUP_STEPS.indexOf(normalized), 0);
+
+  return (
+    <div className="pickup-timeline">
+      <div className="timeline-steps">
+        {PICKUP_STEPS.map((step, idx) => (
+          <div key={step} className={`timeline-step ${idx <= activeIdx ? "done" : ""}`}>
+            <span className="timeline-dot" />
+            <span className="timeline-label">{step}</span>
+          </div>
+        ))}
+      </div>
+      {driver?.name && (
+        <div className="timeline-driver">
+          <Truck size={13} /> {driver.name}
+          {driver.vehicleType ? ` · ${driver.vehicleType}` : ""}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PickupRows({ rows }) {
   if (!rows.length) {
     return (
@@ -78,7 +120,7 @@ function PickupRows({ rows }) {
             <th>Request</th>
             <th>Date</th>
             <th>Waste types</th>
-            <th>Status</th>
+            <th>Progress</th>
           </tr>
         </thead>
         <tbody>
@@ -90,7 +132,10 @@ function PickupRows({ rows }) {
               </td>
               <td>{row.wasteTypes?.join(", ") || row.wasteType}</td>
               <td>
-                <StatusBadge status={row.status} />
+                <div style={{ display: "grid", gap: "6px" }}>
+                  <StatusBadge status={row.status} />
+                  <PickupTimeline status={row.status} driver={row.driverId} />
+                </div>
               </td>
             </tr>
           ))}
@@ -101,6 +146,7 @@ function PickupRows({ rows }) {
 }
 
 function Dashboard({ user }) {
+  const { t } = useLang();
   const [data, setData] = useState({ pickups: [], points: 0, addresses: [] });
   const [error, setError] = useState("");
 
@@ -116,12 +162,12 @@ function Dashboard({ user }) {
   return (
     <>
       <Head
-        tag="YOUR GREEN JOURNEY"
-        title={`Hello, ${user.name.split(" ")[0]} 👋`}
-        desc="Here's what's happening with your recycling activity."
+        tag={t("greenJourney")}
+        title={`${t("hello")} ${user.name.split(" ")[0]} 👋`}
+        desc={t("dashDesc")}
         action={
           <NavLink className="primary" to="/schedule">
-            <Plus size={16} /> Schedule pickup
+            <Plus size={16} /> {t("schedule")}
           </NavLink>
         }
       />
@@ -129,26 +175,26 @@ function Dashboard({ user }) {
       <div className="stats">
         <div>
           <Recycle />
-          <small>Total pickups</small>
+          <small>{t("totalPickups")}</small>
           <b>{data.pickups.length}</b>
         </div>
         <div>
           <CheckCircle2 />
-          <small>Completed</small>
+          <small>{t("completed")}</small>
           <b>{data.pickups.filter((x) => ["Completed", "Awarded"].includes(x.status)).length}</b>
         </div>
         <div>
           <Gift />
-          <small>Eco points</small>
+          <small>{t("ecoPoints")}</small>
           <b>{data.points}</b>
         </div>
         <div>
           <MapPin />
-          <small>Saved addresses</small>
+          <small>{t("savedAddresses")}</small>
           <b>{data.addresses.length}</b>
         </div>
       </div>
-      <Panel title="Recent pickup requests">
+      <Panel title={t("recentPickups")}>
         <PickupRows rows={data.pickups.slice(0, 6)} />
       </Panel>
     </>
@@ -156,10 +202,13 @@ function Dashboard({ user }) {
 }
 
 function Schedule() {
+  const { t } = useLang();
   const [addresses, setAddresses] = useState([]);
+  const [mapOpen, setMapOpen] = useState(false);
   const [form, setForm] = useState({
     address: "",
     wasteTypes: [],
+    estimatedWeightKg: 10,
     pickupDate: "",
     pickupTime: "Morning",
     instructions: "",
@@ -167,7 +216,7 @@ function Schedule() {
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
-  useAutoRefresh(() => {
+  function loadAddresses() {
     api("/addresses")
       .then((res) => {
         setAddresses(res.addresses);
@@ -176,7 +225,9 @@ function Schedule() {
         }
       })
       .catch((err) => setError(err.message));
-  }, []);
+  }
+
+  useAutoRefresh(loadAddresses, []);
 
   function toggleWaste(type) {
     setForm((prev) => ({
@@ -187,13 +238,20 @@ function Schedule() {
     }));
   }
 
+  const avgRate = form.wasteTypes.length
+    ? form.wasteTypes.reduce((sum, w) => sum + (WASTE_POINT_RATES[w] || 12), 0) / form.wasteTypes.length
+    : 12;
+  const estPoints = Math.round(form.estimatedWeightKg * avgRate);
+  const estCo2 = (form.estimatedWeightKg * 1.8).toFixed(1);
+  const estTrees = (Number(estCo2) / 21).toFixed(2);
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setMsg("");
     try {
       await api("/pickups", { method: "POST", body: JSON.stringify(form) });
-      setMsg("Pickup request submitted successfully.");
+      setMsg(t("pickupSuccess"));
       setForm((prev) => ({ ...prev, wasteTypes: [], instructions: "" }));
     } catch (err) {
       setError(err.message);
@@ -202,32 +260,45 @@ function Schedule() {
 
   return (
     <>
-      <Head
-        tag="COLLECTION SERVICE"
-        title="Schedule a pickup"
-        desc="Choose recyclable materials and your preferred collection time."
-      />
-      <Panel title="Pickup details">
+      <Head tag={t("collectionService")} title={t("scheduleTitle")} desc={t("scheduleDesc")} />
+      <Panel title={t("pickupDetails")}>
         <form className="form" onSubmit={handleSubmit}>
-          <label>
-            Pickup address
+          <div>
+            <div className="addr-label-row">
+              <label style={{ margin: 0 }}>{t("pickupAddress")}</label>
+              <button
+                type="button"
+                className="btn-map-open"
+                onClick={() => setMapOpen(true)}
+              >
+                <MapPin size={14} /> {t("addPickAddress")}
+              </button>
+            </div>
             <select
               required
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
             >
-              <option value="">Select saved address</option>
+              <option value="">{t("selectAddress")}</option>
               {addresses.map((a) => (
                 <option value={a._id} key={a._id}>
-                  {a.nickname} — {a.street}, {a.city}
+                  {a.nickname} — {a.street}
+                  {a.city ? `, ${a.city}` : ""}
                 </option>
               ))}
             </select>
-          </label>
+          </div>
 
-          {!addresses.length && <p className="hint">Add an address in Saved addresses first.</p>}
+          {!addresses.length && (
+            <div className="hint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <span>{t("noAddressHint")}</span>
+              <button type="button" className="btn-map-open" onClick={() => setMapOpen(true)}>
+                <MapPin size={14} /> {t("addPickAddress")}
+              </button>
+            </div>
+          )}
 
-          <label>Waste categories</label>
+          <label>{t("wasteCategories")}</label>
           <div className="choices">
             {["Plastics", "Paper & Cardboard", "Metals", "Glass", "Electronics", "Organic"].map(
               (type) => (
@@ -244,9 +315,43 @@ function Schedule() {
             )}
           </div>
 
+          {/* Eco Impact & Points Estimator */}
+          <div className="eco-estimator">
+            <div className="eco-est-head">
+              <span>
+                <Sparkles size={15} /> {t("ecoEstimator")}
+              </span>
+              <strong>{form.estimatedWeightKg} kg</strong>
+            </div>
+            <label style={{ margin: "6px 0 10px 0" }}>
+              {t("estimatedWeight")}
+              <input
+                type="range"
+                min="1"
+                max="100"
+                value={form.estimatedWeightKg}
+                onChange={(e) => setForm({ ...form, estimatedWeightKg: Number(e.target.value) })}
+              />
+            </label>
+            <div className="eco-est-grid">
+              <div>
+                <small>{t("estPoints")}</small>
+                <b>+{estPoints} pts</b>
+              </div>
+              <div>
+                <small>{t("estCo2")}</small>
+                <b>{estCo2} kg</b>
+              </div>
+              <div>
+                <small>{t("estTrees")}</small>
+                <b>{estTrees}</b>
+              </div>
+            </div>
+          </div>
+
           <div className="twocol">
             <label>
-              Pickup date
+              {t("pickupDate")}
               <input
                 type="date"
                 min={new Date().toISOString().slice(0, 10)}
@@ -256,7 +361,7 @@ function Schedule() {
               />
             </label>
             <label>
-              Preferred time
+              {t("preferredTime")}
               <select
                 value={form.pickupTime}
                 onChange={(e) => setForm({ ...form, pickupTime: e.target.value })}
@@ -269,7 +374,7 @@ function Schedule() {
           </div>
 
           <label>
-            Instructions
+            {t("instructions")}
             <textarea
               rows="3"
               maxLength={500}
@@ -282,17 +387,36 @@ function Schedule() {
           {msg && <p className="success">{msg}</p>}
 
           <button className="primary" disabled={!addresses.length}>
-            Submit pickup request
+            {t("submitPickup")}
           </button>
         </form>
       </Panel>
+
+      <AddressMapModal
+        open={mapOpen}
+        onClose={() => setMapOpen(false)}
+        addresses={addresses}
+        onSaved={(addr) => {
+          setAddresses((prev) => [addr, ...prev]);
+          setForm((prev) => ({ ...prev, address: addr._id }));
+        }}
+        onDeleted={(id) => {
+          setAddresses((prev) => {
+            const next = prev.filter((a) => a._id !== id);
+            if (form.address === id) setForm((f) => ({ ...f, address: next[0]?._id || "" }));
+            return next;
+          });
+        }}
+      />
     </>
   );
 }
 
 function BinRequests() {
+  const { t } = useLang();
   const [addresses, setAddresses] = useState([]);
   const [rows, setRows] = useState([]);
+  const [mapOpen, setMapOpen] = useState(false);
   const [form, setForm] = useState({
     address: "",
     binTypes: [],
@@ -343,29 +467,31 @@ function BinRequests() {
 
   return (
     <>
-      <Head
-        tag="BIN DELIVERY"
-        title="Request recycling bins"
-        desc="Choose the bin types and arrange delivery to your saved address."
-      />
-      <Panel title="New bin request">
+      <Head tag={t("binDelivery")} title={t("binTitle")} desc={t("binDesc")} />
+      <Panel title={t("newBinRequest")}>
         <form className="form" onSubmit={handleSubmit}>
-          <label>
-            Delivery address
+          <div>
+            <div className="addr-label-row">
+              <label style={{ margin: 0 }}>{t("deliveryAddress")}</label>
+              <button type="button" className="btn-map-open" onClick={() => setMapOpen(true)}>
+                <MapPin size={14} /> {t("addPickAddress")}
+              </button>
+            </div>
             <select
               required
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
             >
+              <option value="">{t("selectAddress")}</option>
               {addresses.map((a) => (
                 <option value={a._id} key={a._id}>
                   {a.nickname} — {a.street}
                 </option>
               ))}
             </select>
-          </label>
+          </div>
 
-          <label>Bin types</label>
+          <label>{t("binTypes")}</label>
           <div className="choices">
             {["Small", "Medium", "Large", "Smart"].map((type) => (
               <button
@@ -381,7 +507,7 @@ function BinRequests() {
 
           <div className="twocol">
             <label>
-              Delivery date
+              {t("deliveryDate")}
               <input
                 type="date"
                 min={new Date().toISOString().slice(0, 10)}
@@ -391,7 +517,7 @@ function BinRequests() {
               />
             </label>
             <label>
-              Time
+              {t("time")}
               <select
                 value={form.deliveryTime}
                 onChange={(e) => setForm({ ...form, deliveryTime: e.target.value })}
@@ -404,7 +530,7 @@ function BinRequests() {
           </div>
 
           <label>
-            Notes
+            {t("notes")}
             <textarea
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -415,12 +541,12 @@ function BinRequests() {
           {msg && <p className="success">{msg}</p>}
 
           <button className="primary" disabled={!addresses.length || !form.binTypes.length}>
-            Submit request
+            {t("submitRequest")}
           </button>
         </form>
       </Panel>
 
-      <Panel title="My bin requests">
+      <Panel title={t("myBinRequests")}>
         {!rows.length ? (
           <div className="empty">
             <Package />
@@ -444,13 +570,105 @@ function BinRequests() {
           ))
         )}
       </Panel>
+
+      <AddressMapModal
+        open={mapOpen}
+        onClose={() => setMapOpen(false)}
+        addresses={addresses}
+        onSaved={(addr) => {
+          setAddresses((prev) => [addr, ...prev]);
+          setForm((prev) => ({ ...prev, address: addr._id }));
+        }}
+        onDeleted={(id) => {
+          setAddresses((prev) => {
+            const next = prev.filter((a) => a._id !== id);
+            if (form.address === id) setForm((f) => ({ ...f, address: next[0]?._id || "" }));
+            return next;
+          });
+        }}
+      />
+    </>
+  );
+}
+
+function SmartBinsPage() {
+  const { t } = useLang();
+  const [bins, setBins] = useState([]);
+  const [city, setCity] = useState("All");
+  const [error, setError] = useState("");
+
+  useAutoRefresh(() => {
+    api("/bins")
+      .then((res) => setBins(res.bins || []))
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const cities = ["All", ...new Set(bins.map((b) => b.city).filter(Boolean))];
+  const filtered = bins.filter((b) => city === "All" || b.city === city);
+
+  return (
+    <>
+      <Head tag="SMART NETWORK" title={t("nearbyBinsTitle")} desc={t("nearbyBinsDesc")} />
+      <Panel title={t("smartBins")}>
+        <div className="filter">
+          <select value={city} onChange={(e) => setCity(e.target.value)}>
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {c === "All" ? t("allCities") : c}
+              </option>
+            ))}
+          </select>
+        </div>
+        {error && <p className="error">{error}</p>}
+        {!filtered.length ? (
+          <div className="empty">
+            <Recycle />
+            <b>No smart bins found</b>
+          </div>
+        ) : (
+          <div className="smart-bins-grid">
+            {filtered.map((bin) => {
+              const barColor =
+                bin.fillLevel >= 85 ? "#dc2626" : bin.fillLevel >= 60 ? "#d97706" : "#16a34a";
+              return (
+                <div className="smart-bin-card" key={bin._id}>
+                  <div className="smart-bin-top">
+                    <strong>{bin.code}</strong>
+                    <StatusBadge status={bin.status} />
+                  </div>
+                  <div className="smart-bin-loc">
+                    <MapPin size={14} /> {bin.location}
+                    {bin.city ? `, ${bin.city}` : ""}
+                  </div>
+                  <div className="smart-bin-meta">
+                    <span>{bin.wasteType || "Mixed"}</span>
+                    <span>
+                      {t("fillLevel")}: <b>{bin.fillLevel}%</b>
+                    </span>
+                  </div>
+                  <div className="smart-bin-track">
+                    <div
+                      style={{
+                        width: `${Math.min(Math.max(bin.fillLevel, 4), 100)}%`,
+                        backgroundColor: barColor,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Panel>
     </>
   );
 }
 
 function HistoryPage() {
+  const { t } = useLang();
   const [rows, setRows] = useState([]);
   const [filter, setFilter] = useState("All");
+  const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
 
   async function load() {
@@ -474,16 +692,31 @@ function HistoryPage() {
     }
   }
 
+  async function saveReschedule(e) {
+    e.preventDefault();
+    if (!editing) return;
+    setError("");
+    try {
+      await api(`/pickups/${editing.id}/reschedule`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          pickupDate: editing.pickupDate,
+          pickupTime: editing.pickupTime,
+        }),
+      });
+      setEditing(null);
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   const list = rows.filter((x) => filter === "All" || x.status === filter);
 
   return (
     <>
-      <Head
-        tag="YOUR ACTIVITY"
-        title="Pickup history"
-        desc="Review and manage your collection requests."
-      />
-      <Panel title="All requests">
+      <Head tag={t("yourActivity")} title={t("historyTitle")} desc={t("historyDesc")} />
+      <Panel title={t("allRequests")}>
         <div className="filter">
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
             {["All", "Pending", "Assigned", "In Progress", "Completed", "Awarded", "Cancelled"].map(
@@ -494,6 +727,36 @@ function HistoryPage() {
           </select>
         </div>
         {error && <p className="error">{error}</p>}
+
+        {editing && (
+          <form className="reschedule-box" onSubmit={saveReschedule}>
+            <b>
+              <CalendarClock size={15} /> {t("reschedule")} #{editing.code}
+            </b>
+            <input
+              type="date"
+              min={new Date().toISOString().slice(0, 10)}
+              required
+              value={editing.pickupDate}
+              onChange={(e) => setEditing({ ...editing, pickupDate: e.target.value })}
+            />
+            <select
+              value={editing.pickupTime}
+              onChange={(e) => setEditing({ ...editing, pickupTime: e.target.value })}
+            >
+              <option>Morning</option>
+              <option>Afternoon</option>
+              <option>Evening</option>
+            </select>
+            <button type="submit" className="primary">
+              {t("save")}
+            </button>
+            <button type="button" className="secondary" onClick={() => setEditing(null)}>
+              {t("close")}
+            </button>
+          </form>
+        )}
+
         {!list.length ? (
           <div className="empty">
             <History />
@@ -508,7 +771,7 @@ function HistoryPage() {
                   <th>Date / time</th>
                   <th>Address</th>
                   <th>Waste</th>
-                  <th>Status</th>
+                  <th>Progress</th>
                   <th />
                 </tr>
               </thead>
@@ -522,15 +785,37 @@ function HistoryPage() {
                       {x.pickupTime}
                     </td>
                     <td>{x.address?.nickname || x.address?.street || "—"}</td>
-                    <td>{x.wasteTypes?.join(", ") || x.wasteType}</td>
                     <td>
-                      <StatusBadge status={x.status} />
+                      {x.wasteTypes?.join(", ") || x.wasteType}
+                      {x.estimatedWeightKg ? ` (${x.estimatedWeightKg} kg)` : ""}
+                    </td>
+                    <td>
+                      <div style={{ display: "grid", gap: "6px" }}>
+                        <StatusBadge status={x.status} />
+                        <PickupTimeline status={x.status} driver={x.driverId} />
+                      </div>
                     </td>
                     <td>
                       {["Pending", "Confirmed"].includes(x.status) && (
-                        <button type="button" className="btn-cancel" onClick={() => cancel(x._id)}>
-                          Cancel
-                        </button>
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            className="btn-resched"
+                            onClick={() =>
+                              setEditing({
+                                id: x._id,
+                                code: x.requestCode || x._id.slice(-6).toUpperCase(),
+                                pickupDate: new Date(x.pickupDate).toISOString().slice(0, 10),
+                                pickupTime: x.pickupTime || "Morning",
+                              })
+                            }
+                          >
+                            {t("reschedule")}
+                          </button>
+                          <button type="button" className="btn-cancel" onClick={() => cancel(x._id)}>
+                            {t("cancel")}
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -540,177 +825,6 @@ function HistoryPage() {
           </div>
         )}
       </Panel>
-    </>
-  );
-}
-
-function Addresses() {
-  const emptyForm = {
-    nickname: "",
-    type: "Home",
-    street: "",
-    suite: "",
-    city: "",
-    governorate: "",
-    zip: "",
-  };
-  const [rows, setRows] = useState([]);
-  const [editId, setEditId] = useState("");
-  const [error, setError] = useState("");
-  const [msg, setMsg] = useState("");
-  const [form, setForm] = useState(emptyForm);
-
-  async function load() {
-    try {
-      const res = await api("/addresses");
-      setRows(res.addresses);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  useAutoRefresh(load, []);
-
-  async function handleSave(e) {
-    e.preventDefault();
-    setError("");
-    setMsg("");
-    try {
-      await api(editId ? `/addresses/${editId}` : "/addresses", {
-        method: editId ? "PATCH" : "POST",
-        body: JSON.stringify(form),
-      });
-      setMsg(editId ? "Address updated." : "Address added.");
-      setEditId("");
-      setForm(emptyForm);
-      load();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function handleDelete(id) {
-    if (!confirm("Delete this address?")) return;
-    try {
-      await api(`/addresses/${id}`, { method: "DELETE" });
-      load();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <>
-      <Head
-        tag="PICKUP LOCATIONS"
-        title="Saved addresses"
-        desc="Manage collection locations for your account."
-      />
-      <div className="cols">
-        <Panel title={editId ? "Edit address" : "Add an address"}>
-          <form className="form" onSubmit={handleSave}>
-            <label>
-              Address name
-              <input
-                required
-                value={form.nickname}
-                onChange={(e) => setForm({ ...form, nickname: e.target.value })}
-              />
-            </label>
-            <label>
-              Type
-              <select
-                value={form.type}
-                onChange={(e) => setForm({ ...form, type: e.target.value })}
-              >
-                <option>Home</option>
-                <option>Work</option>
-                <option>Other</option>
-              </select>
-            </label>
-            <label>
-              Street
-              <input
-                required
-                value={form.street}
-                onChange={(e) => setForm({ ...form, street: e.target.value })}
-              />
-            </label>
-            <label>
-              Apartment / Suite
-              <input
-                value={form.suite}
-                onChange={(e) => setForm({ ...form, suite: e.target.value })}
-              />
-            </label>
-            <label>
-              City
-              <input
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-              />
-            </label>
-            <label>
-              Governorate
-              <input
-                value={form.governorate}
-                onChange={(e) => setForm({ ...form, governorate: e.target.value })}
-              />
-            </label>
-            <label>
-              Postal code
-              <input value={form.zip} onChange={(e) => setForm({ ...form, zip: e.target.value })} />
-            </label>
-
-            {error && <p className="error">{error}</p>}
-            {msg && <p className="success">{msg}</p>}
-
-            <button className="primary">{editId ? "Save changes" : "Add address"}</button>
-            {editId && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  setEditId("");
-                  setForm(emptyForm);
-                }}
-              >
-                Cancel edit
-              </button>
-            )}
-          </form>
-        </Panel>
-
-        <Panel title="Your saved addresses">
-          {!rows.length ? (
-            <div className="empty">
-              <MapPin />
-              <b>No addresses saved</b>
-            </div>
-          ) : (
-            rows.map((x) => (
-              <div className="address" key={x._id}>
-                <MapPin />
-                <div>
-                  <b>{x.nickname}</b>
-                  <p>{[x.street, x.suite, x.city, x.governorate].filter(Boolean).join(", ")}</p>
-                </div>
-                <button
-                  onClick={() => {
-                    setEditId(x._id);
-                    setForm({ ...x });
-                  }}
-                >
-                  <Edit size={17} />
-                </button>
-                <button className="danger" onClick={() => handleDelete(x._id)}>
-                  <Trash2 size={17} />
-                </button>
-              </div>
-            ))
-          )}
-        </Panel>
-      </div>
     </>
   );
 }
@@ -925,6 +1039,7 @@ function Rewards() {
 }
 
 function Profile({ user, setUser }) {
+  const { t } = useLang();
   const [form, setForm] = useState({
     name: user.name,
     email: user.email,
@@ -951,11 +1066,11 @@ function Profile({ user, setUser }) {
 
   return (
     <>
-      <Head tag="ACCOUNT SETTINGS" title="My profile" desc="Manage your personal information." />
+      <Head tag={t("accountSettings")} title={t("profileTitle")} desc={t("profileDesc")} />
       <Panel title="Personal information">
         <form className="form narrow" onSubmit={handleSave}>
           <label>
-            Full name
+            {t("fullName")}
             <input
               required
               value={form.name}
@@ -963,11 +1078,11 @@ function Profile({ user, setUser }) {
             />
           </label>
           <label>
-            Email
+            {t("email")}
             <input disabled value={form.email} />
           </label>
           <label>
-            Phone number
+            {t("phone")}
             <input
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -975,7 +1090,7 @@ function Profile({ user, setUser }) {
           </label>
           {error && <p className="error">{error}</p>}
           {msg && <p className="success">{msg}</p>}
-          <button className="primary">Save changes</button>
+          <button className="primary">{t("saveChanges")}</button>
         </form>
       </Panel>
     </>
@@ -983,6 +1098,7 @@ function Profile({ user, setUser }) {
 }
 
 export default function CustomerShell({ user, setUser, dark, toggleDark }) {
+  const { lang, toggleLang, t } = useLang();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -1028,8 +1144,8 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
         <div className="brand">
           <Leaf /> Gaya<span>Loop</span>
         </div>
-        <small>WORKSPACE</small>
-        {NAV_LINKS.map(([label, path, Icon]) => (
+        <small>{t("workspace")}</small>
+        {NAV_LINKS.map(([key, path, Icon]) => (
           <NavLink
             end={path === "/"}
             to={path}
@@ -1038,12 +1154,12 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
             className={({ isActive }) => (isActive ? "nav active" : "nav")}
           >
             <Icon size={18} />
-            {label}
+            {t(key)}
           </NavLink>
         ))}
         <button className="nav logout" onClick={logout}>
           <LogOut size={18} />
-          Sign out
+          {t("signOut")}
         </button>
       </aside>
 
@@ -1058,16 +1174,24 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
             <Menu />
           </button>
           <span className="header-welcome">
-            Welcome back, <b>{user.name}</b>
+            {t("welcomeBack")} <b>{user.name}</b>
           </span>
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+          <div style={{ marginInlineStart: "auto", display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+            <button
+              type="button"
+              className="lang-toggle"
+              onClick={toggleLang}
+              title="Switch language"
+            >
+              <Languages size={15} /> {lang === "ar" ? "EN" : "عربي"}
+            </button>
             <div className="notif-wrap">
               <button
                 type="button"
                 className="notif-bell"
                 onClick={() => setBellOpen((o) => !o)}
-                aria-label="Notifications"
-                title="Notifications"
+                aria-label={t("notifications")}
+                title={t("notifications")}
               >
                 <Bell size={18} />
                 {unreadCount > 0 && <span className="notif-badge">{unreadCount}</span>}
@@ -1075,16 +1199,16 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
               {bellOpen && (
                 <div className="notif-dropdown">
                   <div className="notif-head">
-                    <strong>Notifications</strong>
+                    <strong>{t("notifications")}</strong>
                     {unreadCount > 0 && (
                       <button type="button" className="notif-mark" onClick={markAllRead}>
-                        Mark all read
+                        {t("markAllRead")}
                       </button>
                     )}
                   </div>
                   <div className="notif-list">
                     {notifications.length === 0 ? (
-                      <div className="notif-empty">No notifications yet.</div>
+                      <div className="notif-empty">{t("noNotifications")}</div>
                     ) : (
                       notifications.map((n) => (
                         <div key={n._id} className={`notif-item${n.isRead ? "" : " unread"}`}>
@@ -1110,8 +1234,9 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
             <Route path="/" element={<Dashboard user={user} />} />
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/bin-requests" element={<BinRequests />} />
+            <Route path="/smart-bins" element={<SmartBinsPage />} />
             <Route path="/history" element={<HistoryPage />} />
-            <Route path="/addresses" element={<Addresses />} />
+            <Route path="/addresses" element={<Navigate to="/schedule" replace />} />
             <Route path="/rewards" element={<Rewards />} />
             <Route path="/profile" element={<Profile user={user} setUser={setUser} />} />
             <Route path="*" element={<NotFoundPage user={user} dark={dark} toggleDark={toggleDark} />} />

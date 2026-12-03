@@ -13,6 +13,7 @@ import rewardRoutes from "./routes/rewards.js";
 import adminRoutes from "./routes/admin.js";
 import binRequestRoutes from "./routes/binRequests.js";
 import notificationRoutes from "./routes/notifications.js";
+import binRoutes from "./routes/bins.js";
 
 if (!process.env.VERCEL) {
   try {
@@ -73,6 +74,7 @@ app.use("/api/rewards", rewardRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/bin-requests", binRequestRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/bins", binRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: "Endpoint not found." }));
 app.use((err, _req, res, _next) => {

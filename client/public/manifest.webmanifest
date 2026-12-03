@@ -1,0 +1,23 @@
+{
+  "name": "Gaya Loop — Smart Recycling Platform",
+  "short_name": "Gaya Loop",
+  "description": "Schedule smart recycling pickups, track your eco impact, and redeem rewards.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6fbf7",
+  "theme_color": "#0d631b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -137,6 +137,7 @@ export default function App() {
           <Route path="/bin-requests" element={<Navigate to="/auth" replace />} />
           <Route path="/history" element={<Navigate to="/auth" replace />} />
           <Route path="/addresses" element={<Navigate to="/auth" replace />} />
+          <Route path="/smart-bins" element={<Navigate to="/auth" replace />} />
           <Route path="/rewards" element={<Navigate to="/auth" replace />} />
           <Route path="/profile" element={<Navigate to="/auth" replace />} />
         </>

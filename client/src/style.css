@@ -2276,3 +2276,430 @@ body {
 }
 
 
+
+/* ===== New Client Features: Map Picker, Eco Estimator, Timeline, Smart Bins, AR/EN RTL ===== */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid #d5e3d8;
+  background: #ffffff;
+  color: #0d631b;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-toggle:hover {
+  background: #eefaf0;
+  border-color: #86efac;
+}
+
+.addr-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.btn-map-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #86efac;
+  background: #f0fdf4;
+  color: #0d631b;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-map-open:hover {
+  background: #dcfce7;
+}
+
+.gaya-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 28, 48, 0.55);
+  backdrop-filter: blur(3px);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.gaya-modal {
+  width: 100%;
+  max-width: 640px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  display: grid;
+  gap: 14px;
+}
+
+.gaya-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gaya-modal-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0d631b;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gaya-modal-head p {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.gaya-modal-close {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.gaya-map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.map-coords {
+  font-size: 12px;
+  color: #64748b;
+  font-family: monospace;
+}
+
+.gaya-leaflet-box {
+  width: 100%;
+  height: 230px;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.eco-map-pin-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.eco-map-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50% 50% 50% 0;
+  background: #0d631b;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(13, 99, 27, 0.45);
+  transform: rotate(-45deg);
+}
+
+.gaya-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.saved-mini-list {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.saved-mini-list small {
+  font-weight: 700;
+  color: #64748b;
+}
+
+.saved-mini-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  padding: 6px 10px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.btn-del-mini {
+  border: 0;
+  background: none;
+  color: #ef4444;
+  cursor: pointer;
+  padding: 4px;
+}
+
+/* Eco Estimator */
+.eco-estimator {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 1px solid #bbf7d0;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.eco-est-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0d631b;
+}
+
+.eco-est-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.eco-estimator input[type="range"] {
+  width: 100%;
+  accent-color: #0d631b;
+  margin-top: 6px;
+}
+
+.eco-est-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.eco-est-grid > div {
+  background: #ffffff;
+  border: 1px solid #d7ead9;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.eco-est-grid small {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.eco-est-grid b {
+  font-size: 15px;
+  color: #0d631b;
+}
+
+/* Live Pickup Timeline */
+.pickup-timeline {
+  display: grid;
+  gap: 4px;
+}
+
+.timeline-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.timeline-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.timeline-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.timeline-step.done {
+  color: #0d631b;
+  font-weight: 700;
+}
+
+.timeline-step.done .timeline-dot {
+  background: #16a34a;
+  box-shadow: 0 0 0 2px #bbf7d0;
+}
+
+.timeline-driver {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.timeline-cancelled {
+  font-size: 11px;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.btn-resched {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #0d631b;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reschedule-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+/* Smart Bins */
+.smart-bins-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.smart-bin-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px;
+  background: #ffffff;
+  display: grid;
+  gap: 8px;
+}
+
+.smart-bin-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.smart-bin-loc {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: #475569;
+}
+
+.smart-bin-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.smart-bin-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.smart-bin-track > div {
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* Dark Mode for New Components */
+[data-bs-theme="dark"] .lang-toggle,
+[data-bs-theme="dark"] .btn-map-open,
+[data-bs-theme="dark"] .btn-resched {
+  background: #172330;
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #6ee7b7;
+}
+
+[data-bs-theme="dark"] .gaya-modal,
+[data-bs-theme="dark"] .smart-bin-card,
+[data-bs-theme="dark"] .eco-est-grid > div {
+  background: #131f2b;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .eco-estimator,
+[data-bs-theme="dark"] .reschedule-box {
+  background: rgba(34, 197, 94, 0.1);
+  border-color: rgba(74, 222, 128, 0.3);
+}
+
+[data-bs-theme="dark"] .saved-mini-item {
+  background: #1a2836;
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .gaya-modal-close {
+  background: #1a2836;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .smart-bin-loc,
+[data-bs-theme="dark"] .timeline-driver {
+  color: #cbd5e1;
+}
+
+[data-bs-theme="dark"] .smart-bin-track {
+  background: #243242;
+}
+
+/* RTL Support for Arabic */
+[dir="rtl"] .gaya-app .side {
+  border-right: 0;
+  border-left: 1px solid #e5ecf6;
+}
+
+[dir="rtl"] .notif-dropdown {
+  right: auto;
+  left: 0;
+}
+
+@media (max-width: 900px) {
+  [dir="rtl"] .gaya-app .side {
+    left: auto;
+    right: 0;
+    transform: translateX(100%);
+  }
+
+  [dir="rtl"] .gaya-app .side.show {
+    transform: translateX(0);
+  }
+}

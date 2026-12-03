@@ -13,6 +13,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const pickups = await Pickup.find({ user: req.user._id })
       .populate("address")
+      .populate("driverId", "name vehicleType")
       .sort({ createdAt: -1 });
     res.json({ pickups });
   })
@@ -21,7 +22,7 @@ router.get(
 router.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { address, wasteTypes, pickupDate, pickupTime, instructions } = req.body;
+    const { address, wasteTypes, pickupDate, pickupTime, instructions, estimatedWeightKg } = req.body;
     if (!address || !Array.isArray(wasteTypes) || !wasteTypes.length || !pickupDate || !pickupTime) {
       return res.status(400).json({ message: "Address, waste type, date and time are required." });
     }
@@ -33,6 +34,8 @@ router.post(
       return res.status(400).json({ message: "Pickup date cannot be in the past." });
     }
 
+    const safeWeight = Math.min(Math.max(Number(estimatedWeightKg) || 10, 1), 1000);
+
     const pickup = await Pickup.create({
       user: req.user._id,
       address,
@@ -43,6 +46,7 @@ router.post(
       },
       wasteTypes,
       wasteType: wasteTypes[0] || "Mixed",
+      estimatedWeightKg: safeWeight,
       pickupDate,
       pickupTime,
       instructions,
@@ -67,6 +71,26 @@ router.get(
     );
     if (!pickup) return res.status(404).json({ message: "Request not found." });
     res.json({ pickup });
+  })
+);
+
+router.patch(
+  "/:id/reschedule",
+  asyncHandler(async (req, res) => {
+    const { pickupDate, pickupTime, instructions } = req.body;
+    const pickup = await Pickup.findOne({ _id: req.params.id, user: req.user._id });
+    if (!pickup) return res.status(404).json({ message: "Request not found." });
+    if (!["Pending", "Confirmed"].includes(pickup.status)) {
+      return res.status(400).json({ message: "Only pending requests can be rescheduled." });
+    }
+    if (!pickupDate || new Date(pickupDate) < new Date(new Date().toDateString())) {
+      return res.status(400).json({ message: "Choose today or a future pickup date." });
+    }
+    pickup.pickupDate = pickupDate;
+    if (pickupTime) pickup.pickupTime = pickupTime;
+    if (instructions !== undefined) pickup.instructions = String(instructions).slice(0, 500);
+    await pickup.save();
+    res.json({ message: "Pickup rescheduled.", pickup });
   })
 );
 
