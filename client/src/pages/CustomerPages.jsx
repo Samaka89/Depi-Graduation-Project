@@ -19,6 +19,10 @@ import {
   CalendarClock,
   Truck,
   Sparkles,
+  Clock,
+  UserCheck,
+  Award,
+  XCircle,
 } from "lucide-react";
 import { api } from "../api";
 import { useAutoRefresh } from "../sync";
@@ -31,7 +35,6 @@ const NAV_LINKS = [
   ["overview", "/", LayoutDashboard],
   ["schedule", "/schedule", CalendarPlus],
   ["binRequests", "/bin-requests", Package],
-  ["smartBins", "/smart-bins", Recycle],
   ["history", "/history", History],
   ["rewards", "/rewards", Gift],
   ["profile", "/profile", UserRound],
@@ -46,7 +49,13 @@ const WASTE_POINT_RATES = {
   Organic: 8,
 };
 
-const PICKUP_STEPS = ["Pending", "Assigned", "In Progress", "Completed", "Awarded"];
+const PICKUP_STEPS = [
+  { key: "Pending", label: "Pending", color: "amber", Icon: Clock },
+  { key: "Assigned", label: "Assigned", color: "blue", Icon: UserCheck },
+  { key: "In Progress", label: "In Progress", color: "cyan", Icon: Truck },
+  { key: "Completed", label: "Completed", color: "green", Icon: CheckCircle2 },
+  { key: "Awarded", label: "Awarded", color: "emerald", Icon: Award },
+];
 
 function Head({ tag, title, desc, action }) {
   return (
@@ -76,25 +85,43 @@ function StatusBadge({ status }) {
 
 function PickupTimeline({ status, driver }) {
   if (status === "Cancelled") {
-    return <span className="timeline-cancelled">Cancelled</span>;
+    return (
+      <div className="timeline-cancelled-bar">
+        <XCircle size={15} /> Request Cancelled
+      </div>
+    );
   }
   const normalized = status === "Confirmed" ? "Pending" : status;
-  const activeIdx = Math.max(PICKUP_STEPS.indexOf(normalized), 0);
+  const activeIdx = Math.max(
+    PICKUP_STEPS.findIndex((s) => s.key === normalized),
+    0
+  );
+  const progressPct = (activeIdx / (PICKUP_STEPS.length - 1)) * 100;
 
   return (
-    <div className="pickup-timeline">
-      <div className="timeline-steps">
-        {PICKUP_STEPS.map((step, idx) => (
-          <div key={step} className={`timeline-step ${idx <= activeIdx ? "done" : ""}`}>
-            <span className="timeline-dot" />
-            <span className="timeline-label">{step}</span>
-          </div>
-        ))}
+    <div className="pickup-timeline-pro">
+      <div className="timeline-track-wrap">
+        <div className="timeline-track-bg" />
+        <div className="timeline-track-fill" style={{ width: `${progressPct}%` }} />
+        <div className="timeline-nodes">
+          {PICKUP_STEPS.map((step, idx) => {
+            const StepIcon = step.Icon;
+            const state = idx < activeIdx ? "done" : idx === activeIdx ? "current" : "upcoming";
+            return (
+              <div key={step.key} className={`timeline-node ${state} tone-${step.color}`}>
+                <span className="timeline-badge">
+                  <StepIcon size={13} />
+                </span>
+                <span className="timeline-label">{step.label}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
       {driver?.name && (
         <div className="timeline-driver">
-          <Truck size={13} /> {driver.name}
-          {driver.vehicleType ? ` · ${driver.vehicleType}` : ""}
+          <Truck size={14} /> <span>{driver.name}</span>
+          {driver.vehicleType ? <small>· {driver.vehicleType}</small> : null}
         </div>
       )}
     </div>
@@ -113,34 +140,27 @@ function PickupRows({ rows }) {
   }
 
   return (
-    <div className="tablebox">
-      <table>
-        <thead>
-          <tr>
-            <th>Request</th>
-            <th>Date</th>
-            <th>Waste types</th>
-            <th>Progress</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row._id}>
-              <td>#{row.requestCode || row._id.slice(-6).toUpperCase()}</td>
-              <td>
+    <div className="pickup-cards-list">
+      {rows.map((row) => (
+        <div className="pickup-card" key={row._id}>
+          <div className="pickup-card-top">
+            <div className="pickup-card-meta">
+              <strong className="pickup-code">
+                #{row.requestCode || row._id.slice(-6).toUpperCase()}
+              </strong>
+              <span className="pickup-waste-pill">
+                <Recycle size={13} /> {row.wasteTypes?.join(", ") || row.wasteType}
+                {row.estimatedWeightKg ? ` · ${row.estimatedWeightKg} kg` : ""}
+              </span>
+              <span className="pickup-date-chip">
                 {new Date(row.pickupDate).toLocaleDateString()} · {row.pickupTime}
-              </td>
-              <td>{row.wasteTypes?.join(", ") || row.wasteType}</td>
-              <td>
-                <div style={{ display: "grid", gap: "6px" }}>
-                  <StatusBadge status={row.status} />
-                  <PickupTimeline status={row.status} driver={row.driverId} />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </span>
+            </div>
+            <StatusBadge status={row.status} />
+          </div>
+          <PickupTimeline status={row.status} driver={row.driverId} />
+        </div>
+      ))}
     </div>
   );
 }
@@ -201,9 +221,58 @@ function Dashboard({ user }) {
   );
 }
 
+function SmartBinPicker({ bins, selectedAddress, addresses, onPickBin }) {
+  const { t } = useLang();
+  if (!bins.length) return null;
+
+  return (
+    <div className="smart-bin-picker">
+      <small className="smart-bin-hint">
+        <Recycle size={14} /> {t("pickBinHint")}
+      </small>
+      <div className="smart-bins-strip">
+        {bins.map((bin) => {
+          const matchedAddr = addresses.find(
+            (a) => a.nickname === `Smart Bin ${bin.code}` || a.street === bin.location
+          );
+          const isSelected = matchedAddr && selectedAddress === matchedAddr._id;
+          const barColor =
+            bin.fillLevel >= 85 ? "#dc2626" : bin.fillLevel >= 60 ? "#d97706" : "#16a34a";
+          return (
+            <button
+              type="button"
+              key={bin._id}
+              className={`smart-bin-chip ${isSelected ? "selected" : ""}`}
+              onClick={() => onPickBin(bin)}
+            >
+              <div className="smart-bin-chip-top">
+                <b>{bin.code}</b>
+                <span style={{ color: barColor }}>{bin.fillLevel}%</span>
+              </div>
+              <div className="smart-bin-chip-loc">
+                <MapPin size={12} /> {bin.location}
+                {bin.city ? `, ${bin.city}` : ""}
+              </div>
+              <div className="smart-bin-track">
+                <div
+                  style={{
+                    width: `${Math.min(Math.max(bin.fillLevel, 5), 100)}%`,
+                    backgroundColor: barColor,
+                  }}
+                />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Schedule() {
   const { t } = useLang();
   const [addresses, setAddresses] = useState([]);
+  const [bins, setBins] = useState([]);
   const [mapOpen, setMapOpen] = useState(false);
   const [form, setForm] = useState({
     address: "",
@@ -217,17 +286,53 @@ function Schedule() {
   const [error, setError] = useState("");
 
   function loadAddresses() {
-    api("/addresses")
-      .then((res) => {
-        setAddresses(res.addresses);
-        if (res.addresses[0]) {
-          setForm((prev) => ({ ...prev, address: prev.address || res.addresses[0]._id }));
+    Promise.all([api("/addresses"), api("/bins").catch(() => ({ bins: [] }))])
+      .then(([addrRes, binRes]) => {
+        setAddresses(addrRes.addresses);
+        setBins((binRes.bins || []).filter((b) => b.status === "Active"));
+        if (addrRes.addresses[0]) {
+          setForm((prev) => ({ ...prev, address: prev.address || addrRes.addresses[0]._id }));
         }
       })
       .catch((err) => setError(err.message));
   }
 
   useAutoRefresh(loadAddresses, []);
+
+  async function handlePickSmartBin(bin) {
+    setError("");
+    const existing = addresses.find(
+      (a) => a.nickname === `Smart Bin ${bin.code}` || a.street === bin.location
+    );
+    let targetId = existing?._id;
+    if (!targetId) {
+      try {
+        const res = await api("/addresses", {
+          method: "POST",
+          body: JSON.stringify({
+            nickname: `Smart Bin ${bin.code}`,
+            type: "Other",
+            street: bin.location,
+            city: bin.city || "",
+          }),
+        });
+        setAddresses((prev) => [res.address, ...prev]);
+        targetId = res.address._id;
+      } catch (err) {
+        setError(err.message);
+        return;
+      }
+    }
+    setForm((prev) => {
+      const validWaste =
+        bin.wasteType &&
+        WASTE_POINT_RATES[bin.wasteType] &&
+        !prev.wasteTypes.includes(bin.wasteType)
+          ? [...prev.wasteTypes, bin.wasteType]
+          : prev.wasteTypes;
+      return { ...prev, address: targetId, wasteTypes: validWaste };
+    });
+  }
 
   function toggleWaste(type) {
     setForm((prev) => ({
@@ -287,6 +392,12 @@ function Schedule() {
                 </option>
               ))}
             </select>
+            <SmartBinPicker
+              bins={bins}
+              selectedAddress={form.address}
+              addresses={addresses}
+              onPickBin={handlePickSmartBin}
+            />
           </div>
 
           {!addresses.length && (
@@ -591,79 +702,6 @@ function BinRequests() {
   );
 }
 
-function SmartBinsPage() {
-  const { t } = useLang();
-  const [bins, setBins] = useState([]);
-  const [city, setCity] = useState("All");
-  const [error, setError] = useState("");
-
-  useAutoRefresh(() => {
-    api("/bins")
-      .then((res) => setBins(res.bins || []))
-      .catch((err) => setError(err.message));
-  }, []);
-
-  const cities = ["All", ...new Set(bins.map((b) => b.city).filter(Boolean))];
-  const filtered = bins.filter((b) => city === "All" || b.city === city);
-
-  return (
-    <>
-      <Head tag="SMART NETWORK" title={t("nearbyBinsTitle")} desc={t("nearbyBinsDesc")} />
-      <Panel title={t("smartBins")}>
-        <div className="filter">
-          <select value={city} onChange={(e) => setCity(e.target.value)}>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c === "All" ? t("allCities") : c}
-              </option>
-            ))}
-          </select>
-        </div>
-        {error && <p className="error">{error}</p>}
-        {!filtered.length ? (
-          <div className="empty">
-            <Recycle />
-            <b>No smart bins found</b>
-          </div>
-        ) : (
-          <div className="smart-bins-grid">
-            {filtered.map((bin) => {
-              const barColor =
-                bin.fillLevel >= 85 ? "#dc2626" : bin.fillLevel >= 60 ? "#d97706" : "#16a34a";
-              return (
-                <div className="smart-bin-card" key={bin._id}>
-                  <div className="smart-bin-top">
-                    <strong>{bin.code}</strong>
-                    <StatusBadge status={bin.status} />
-                  </div>
-                  <div className="smart-bin-loc">
-                    <MapPin size={14} /> {bin.location}
-                    {bin.city ? `, ${bin.city}` : ""}
-                  </div>
-                  <div className="smart-bin-meta">
-                    <span>{bin.wasteType || "Mixed"}</span>
-                    <span>
-                      {t("fillLevel")}: <b>{bin.fillLevel}%</b>
-                    </span>
-                  </div>
-                  <div className="smart-bin-track">
-                    <div
-                      style={{
-                        width: `${Math.min(Math.max(bin.fillLevel, 4), 100)}%`,
-                        backgroundColor: barColor,
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Panel>
-    </>
-  );
-}
-
 function HistoryPage() {
   const { t } = useLang();
   const [rows, setRows] = useState([]);
@@ -763,65 +801,53 @@ function HistoryPage() {
             <b>No requests found</b>
           </div>
         ) : (
-          <div className="tablebox">
-            <table>
-              <thead>
-                <tr>
-                  <th>Request</th>
-                  <th>Date / time</th>
-                  <th>Address</th>
-                  <th>Waste</th>
-                  <th>Progress</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((x) => (
-                  <tr key={x._id}>
-                    <td>#{x.requestCode || x._id.slice(-6).toUpperCase()}</td>
-                    <td>
-                      {new Date(x.pickupDate).toLocaleDateString()}
-                      <br />
-                      {x.pickupTime}
-                    </td>
-                    <td>{x.address?.nickname || x.address?.street || "—"}</td>
-                    <td>
-                      {x.wasteTypes?.join(", ") || x.wasteType}
-                      {x.estimatedWeightKg ? ` (${x.estimatedWeightKg} kg)` : ""}
-                    </td>
-                    <td>
-                      <div style={{ display: "grid", gap: "6px" }}>
-                        <StatusBadge status={x.status} />
-                        <PickupTimeline status={x.status} driver={x.driverId} />
-                      </div>
-                    </td>
-                    <td>
-                      {["Pending", "Confirmed"].includes(x.status) && (
-                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                          <button
-                            type="button"
-                            className="btn-resched"
-                            onClick={() =>
-                              setEditing({
-                                id: x._id,
-                                code: x.requestCode || x._id.slice(-6).toUpperCase(),
-                                pickupDate: new Date(x.pickupDate).toISOString().slice(0, 10),
-                                pickupTime: x.pickupTime || "Morning",
-                              })
-                            }
-                          >
-                            {t("reschedule")}
-                          </button>
-                          <button type="button" className="btn-cancel" onClick={() => cancel(x._id)}>
-                            {t("cancel")}
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="pickup-cards-list">
+            {list.map((x) => (
+              <div className="pickup-card" key={x._id}>
+                <div className="pickup-card-top">
+                  <div className="pickup-card-meta">
+                    <strong className="pickup-code">
+                      #{x.requestCode || x._id.slice(-6).toUpperCase()}
+                    </strong>
+                    <span className="pickup-waste-pill">
+                      <Recycle size={13} /> {x.wasteTypes?.join(", ") || x.wasteType}
+                      {x.estimatedWeightKg ? ` · ${x.estimatedWeightKg} kg` : ""}
+                    </span>
+                    <span className="pickup-date-chip">
+                      {new Date(x.pickupDate).toLocaleDateString()} · {x.pickupTime}
+                    </span>
+                    <span className="pickup-addr-chip">
+                      <MapPin size={12} /> {x.address?.nickname || x.address?.street || "—"}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <StatusBadge status={x.status} />
+                    {["Pending", "Confirmed"].includes(x.status) && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn-resched"
+                          onClick={() =>
+                            setEditing({
+                              id: x._id,
+                              code: x.requestCode || x._id.slice(-6).toUpperCase(),
+                              pickupDate: new Date(x.pickupDate).toISOString().slice(0, 10),
+                              pickupTime: x.pickupTime || "Morning",
+                            })
+                          }
+                        >
+                          {t("reschedule")}
+                        </button>
+                        <button type="button" className="btn-cancel" onClick={() => cancel(x._id)}>
+                          {t("cancel")}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <PickupTimeline status={x.status} driver={x.driverId} />
+              </div>
+            ))}
           </div>
         )}
       </Panel>
@@ -1268,7 +1294,7 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
             <Route path="/" element={<Dashboard user={user} />} />
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/bin-requests" element={<BinRequests />} />
-            <Route path="/smart-bins" element={<SmartBinsPage />} />
+            <Route path="/smart-bins" element={<Navigate to="/schedule" replace />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/addresses" element={<Navigate to="/schedule" replace />} />
             <Route path="/rewards" element={<Rewards />} />

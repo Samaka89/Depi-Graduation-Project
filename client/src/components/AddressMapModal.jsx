@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { Crosshair, MapPin, Trash2, X } from "lucide-react";
+import { Crosshair, Layers, MapPin, Trash2, X } from "lucide-react";
 import { api } from "../api";
 import { useLang } from "../i18n";
 
@@ -20,7 +20,10 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
+  const tileLayerRef = useRef(null);
   const skipForwardRef = useRef(false);
+
+  const [mapStyle, setMapStyle] = useState("m"); // 'm' = Google Road, 'y' = Google Satellite Hybrid
 
   const [form, setForm] = useState({
     nickname: "",
@@ -85,29 +88,30 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
     const initialLng = form.lng || DEFAULT_CENTER[1];
     const map = L.map(mapContainerRef.current, {
       center: [initialLat, initialLng],
-      zoom: 13,
+      zoom: 14,
       zoomControl: true,
     });
 
-    const primaryTiles = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    const googleTiles = L.tileLayer(
+      `https://mt{s}.google.com/vt/lyrs=${mapStyle}&hl=en&x={x}&y={y}&z={z}`,
       {
-        subdomains: "abcd",
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
-        maxZoom: 19,
+        subdomains: "0123",
+        attribution: "&copy; Google Maps",
+        maxZoom: 20,
       }
     );
 
     let switchedFallback = false;
-    primaryTiles.on("tileerror", () => {
+    googleTiles.on("tileerror", () => {
       if (switchedFallback) return;
       switchedFallback = true;
       L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-        { attribution: "&copy; Esri &copy; OpenStreetMap", maxZoom: 19 }
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        { subdomains: "abcd", attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19 }
       ).addTo(map);
     });
-    primaryTiles.addTo(map);
+    googleTiles.addTo(map);
+    tileLayerRef.current = googleTiles;
 
     const marker = L.marker([initialLat, initialLng], {
       draggable: true,
@@ -142,8 +146,16 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
+      tileLayerRef.current = null;
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!tileLayerRef.current) return;
+    tileLayerRef.current.setUrl(
+      `https://mt{s}.google.com/vt/lyrs=${mapStyle}&hl=en&x={x}&y={y}&z={z}`
+    );
+  }, [mapStyle]);
 
   // Forward geocode when user types street / city manually
   useEffect(() => {
@@ -261,9 +273,18 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
         </div>
 
         <div className="gaya-map-toolbar">
-          <button type="button" className="secondary" onClick={handleUseGps} disabled={locating}>
-            <Crosshair size={15} /> {locating ? t("locating") : t("useGps")}
-          </button>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+            <button type="button" className="secondary" onClick={handleUseGps} disabled={locating}>
+              <Crosshair size={15} /> {locating ? t("locating") : t("useGps")}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setMapStyle((s) => (s === "m" ? "y" : "m"))}
+            >
+              <Layers size={15} /> {mapStyle === "m" ? "Satellite" : "Road Map"}
+            </button>
+          </div>
           <span className="map-coords">
             {geoStatus || `${Number(form.lat).toFixed(4)}, ${Number(form.lng).toFixed(4)}`}
           </span>
