@@ -90,7 +90,16 @@ export default function AdminBinRequestsPage() {
                   <td className="fw-bold text-nowrap">#{r.requestCode}</td>
                   <td>{r.user?.name || "Unknown"}</td>
                   <td>{r.address?.street || r.addressSnapshot?.street}</td>
-                  <td>{(r.binTypes || []).join(", ")}</td>
+                  <td>
+                    {r.items?.length
+                      ? r.items.map((it) => `${it.quantity}× ${it.binType}`).join(", ")
+                      : (r.binTypes || []).join(", ")}
+                    {r.totalPrice > 0 && (
+                      <span className="ms-2 badge rounded-pill text-bg-success bg-opacity-10 text-success">
+                        ${r.totalPrice}
+                      </span>
+                    )}
+                  </td>
                   <td>
                     <span className={`badge rounded-pill ${BADGE[r.status] || "text-bg-secondary"}`}>
                       {r.status}

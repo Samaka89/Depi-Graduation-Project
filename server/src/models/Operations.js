@@ -78,6 +78,14 @@ export const BinRequest = model(
         city: { type: String, default: "" },
       },
       binTypes: [{ type: String }],
+      items: [
+        {
+          binType: { type: String },
+          quantity: { type: Number, default: 1, min: 1 },
+          unitPrice: { type: Number, default: 0 },
+        },
+      ],
+      totalPrice: { type: Number, default: 0 },
       deliveryDate: { type: Date, required: true },
       deliveryTime: { type: String, default: "Morning" },
       notes: { type: String, default: "", maxlength: 500 },

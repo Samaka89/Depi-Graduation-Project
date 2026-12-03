@@ -272,7 +272,6 @@ function SmartBinPicker({ bins, selectedAddress, addresses, onPickBin }) {
 function Schedule() {
   const { t } = useLang();
   const [addresses, setAddresses] = useState([]);
-  const [bins, setBins] = useState([]);
   const [mapOpen, setMapOpen] = useState(false);
   const [form, setForm] = useState({
     address: "",
@@ -286,53 +285,17 @@ function Schedule() {
   const [error, setError] = useState("");
 
   function loadAddresses() {
-    Promise.all([api("/addresses"), api("/bins").catch(() => ({ bins: [] }))])
-      .then(([addrRes, binRes]) => {
-        setAddresses(addrRes.addresses);
-        setBins((binRes.bins || []).filter((b) => b.status === "Active"));
-        if (addrRes.addresses[0]) {
-          setForm((prev) => ({ ...prev, address: prev.address || addrRes.addresses[0]._id }));
+    api("/addresses")
+      .then((res) => {
+        setAddresses(res.addresses);
+        if (res.addresses[0]) {
+          setForm((prev) => ({ ...prev, address: prev.address || res.addresses[0]._id }));
         }
       })
       .catch((err) => setError(err.message));
   }
 
   useAutoRefresh(loadAddresses, []);
-
-  async function handlePickSmartBin(bin) {
-    setError("");
-    const existing = addresses.find(
-      (a) => a.nickname === `Smart Bin ${bin.code}` || a.street === bin.location
-    );
-    let targetId = existing?._id;
-    if (!targetId) {
-      try {
-        const res = await api("/addresses", {
-          method: "POST",
-          body: JSON.stringify({
-            nickname: `Smart Bin ${bin.code}`,
-            type: "Other",
-            street: bin.location,
-            city: bin.city || "",
-          }),
-        });
-        setAddresses((prev) => [res.address, ...prev]);
-        targetId = res.address._id;
-      } catch (err) {
-        setError(err.message);
-        return;
-      }
-    }
-    setForm((prev) => {
-      const validWaste =
-        bin.wasteType &&
-        WASTE_POINT_RATES[bin.wasteType] &&
-        !prev.wasteTypes.includes(bin.wasteType)
-          ? [...prev.wasteTypes, bin.wasteType]
-          : prev.wasteTypes;
-      return { ...prev, address: targetId, wasteTypes: validWaste };
-    });
-  }
 
   function toggleWaste(type) {
     setForm((prev) => ({
@@ -392,12 +355,6 @@ function Schedule() {
                 </option>
               ))}
             </select>
-            <SmartBinPicker
-              bins={bins}
-              selectedAddress={form.address}
-              addresses={addresses}
-              onPickBin={handlePickSmartBin}
-            />
           </div>
 
           {!addresses.length && (
@@ -523,14 +480,22 @@ function Schedule() {
   );
 }
 
+const BIN_CATALOG = [
+  { type: "Small", price: 10 },
+  { type: "Medium", price: 18 },
+  { type: "Large", price: 25 },
+  { type: "Smart", price: 45 },
+];
+
 function BinRequests() {
   const { t } = useLang();
   const [addresses, setAddresses] = useState([]);
+  const [smartBins, setSmartBins] = useState([]);
   const [rows, setRows] = useState([]);
   const [mapOpen, setMapOpen] = useState(false);
+  const [quantities, setQuantities] = useState({ Small: 0, Medium: 0, Large: 0, Smart: 0 });
   const [form, setForm] = useState({
     address: "",
-    binTypes: [],
     deliveryDate: "",
     deliveryTime: "Morning",
     notes: "",
@@ -540,9 +505,14 @@ function BinRequests() {
 
   async function load() {
     try {
-      const [addrRes, binRes] = await Promise.all([api("/addresses"), api("/bin-requests")]);
+      const [addrRes, binRes, hubsRes] = await Promise.all([
+        api("/addresses"),
+        api("/bin-requests"),
+        api("/bins").catch(() => ({ bins: [] })),
+      ]);
       setAddresses(addrRes.addresses);
       setRows(binRes.requests);
+      setSmartBins((hubsRes.bins || []).filter((b) => b.status === "Active"));
       if (addrRes.addresses[0]) {
         setForm((prev) => ({ ...prev, address: prev.address || addrRes.addresses[0]._id }));
       }
@@ -553,23 +523,63 @@ function BinRequests() {
 
   useAutoRefresh(load, []);
 
-  function toggleBin(type) {
-    setForm((prev) => ({
+  function updateQty(type, delta) {
+    setQuantities((prev) => ({
       ...prev,
-      binTypes: prev.binTypes.includes(type)
-        ? prev.binTypes.filter((v) => v !== type)
-        : [...prev.binTypes, type],
+      [type]: Math.min(Math.max((prev[type] || 0) + delta, 0), 50),
     }));
   }
+
+  async function handlePickSmartBin(bin) {
+    setError("");
+    const existing = addresses.find(
+      (a) => a.nickname === `Smart Bin ${bin.code}` || a.street === bin.location
+    );
+    let targetId = existing?._id;
+    if (!targetId) {
+      try {
+        const res = await api("/addresses", {
+          method: "POST",
+          body: JSON.stringify({
+            nickname: `Smart Bin ${bin.code}`,
+            type: "Other",
+            street: bin.location,
+            city: bin.city || "",
+          }),
+        });
+        setAddresses((prev) => [res.address, ...prev]);
+        targetId = res.address._id;
+      } catch (err) {
+        setError(err.message);
+        return;
+      }
+    }
+    setForm((prev) => ({ ...prev, address: targetId }));
+  }
+
+  const selectedItems = BIN_CATALOG.filter((b) => quantities[b.type] > 0).map((b) => ({
+    binType: b.type,
+    quantity: quantities[b.type],
+    unitPrice: b.price,
+  }));
+  const totalPrice = selectedItems.reduce((sum, x) => sum + x.quantity * x.unitPrice, 0);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setMsg("");
     try {
-      await api("/bin-requests", { method: "POST", body: JSON.stringify(form) });
+      await api("/bin-requests", {
+        method: "POST",
+        body: JSON.stringify({
+          ...form,
+          items: selectedItems,
+          binTypes: selectedItems.map((x) => x.binType),
+        }),
+      });
       setMsg("Bin delivery request submitted.");
-      setForm((prev) => ({ ...prev, binTypes: [], notes: "" }));
+      setQuantities({ Small: 0, Medium: 0, Large: 0, Smart: 0 });
+      setForm((prev) => ({ ...prev, notes: "" }));
       load();
     } catch (err) {
       setError(err.message);
@@ -597,24 +607,69 @@ function BinRequests() {
               {addresses.map((a) => (
                 <option value={a._id} key={a._id}>
                   {a.nickname} — {a.street}
+                  {a.city ? `, ${a.city}` : ""}
                 </option>
               ))}
             </select>
           </div>
 
           <label>{t("binTypes")}</label>
-          <div className="choices">
-            {["Small", "Medium", "Large", "Smart"].map((type) => (
-              <button
-                type="button"
-                key={type}
-                className={form.binTypes.includes(type) ? "choice chosen" : "choice"}
-                onClick={() => toggleBin(type)}
-              >
-                {type}
-              </button>
-            ))}
+          <div className="bin-qty-grid">
+            {BIN_CATALOG.map((b) => {
+              const qty = quantities[b.type] || 0;
+              const active = qty > 0;
+              return (
+                <div
+                  key={b.type}
+                  className={`bin-qty-card ${active ? "chosen" : ""}`}
+                  onClick={() => updateQty(b.type, active ? 0 : 1)}
+                >
+                  <div className="bin-qty-head">
+                    <strong>{b.type}</strong>
+                    <span className="bin-price-tag">${b.price}</span>
+                  </div>
+                  <div className="bin-qty-controls" onClick={(e) => e.stopPropagation()}>
+                    <button type="button" onClick={() => updateQty(b.type, -1)} disabled={qty === 0}>
+                      −
+                    </button>
+                    <span>{qty}</span>
+                    <button type="button" onClick={() => updateQty(b.type, 1)}>
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
+
+          {quantities.Smart > 0 && (
+            <SmartBinPicker
+              bins={smartBins}
+              selectedAddress={form.address}
+              addresses={addresses}
+              onPickBin={handlePickSmartBin}
+            />
+          )}
+
+          {selectedItems.length > 0 && (
+            <div className="bin-price-summary">
+              <div className="bin-summary-title">{t("binsSelected")}</div>
+              <div className="bin-summary-rows">
+                {selectedItems.map((it) => (
+                  <div key={it.binType} className="bin-summary-row">
+                    <span>
+                      {it.quantity} × {it.binType} (${it.unitPrice})
+                    </span>
+                    <b>${it.quantity * it.unitPrice}</b>
+                  </div>
+                ))}
+              </div>
+              <div className="bin-summary-total">
+                <span>{t("totalPriceLabel")}</span>
+                <strong>${totalPrice}</strong>
+              </div>
+            </div>
+          )}
 
           <div className="twocol">
             <label>
@@ -651,8 +706,8 @@ function BinRequests() {
           {error && <p className="error">{error}</p>}
           {msg && <p className="success">{msg}</p>}
 
-          <button className="primary" disabled={!addresses.length || !form.binTypes.length}>
-            {t("submitRequest")}
+          <button className="primary" disabled={!addresses.length || !selectedItems.length}>
+            {t("submitRequest")} {totalPrice > 0 ? `($${totalPrice})` : ""}
           </button>
         </form>
       </Panel>
@@ -669,10 +724,18 @@ function BinRequests() {
               <Package />
               <div>
                 <b>
-                  #{x.requestCode || x._id.slice(-6).toUpperCase()} · {x.binTypes.join(", ")}
+                  #{x.requestCode || x._id.slice(-6).toUpperCase()} ·{" "}
+                  {x.items?.length
+                    ? x.items.map((it) => `${it.quantity}× ${it.binType}`).join(", ")
+                    : x.binTypes.join(", ")}
+                  {x.totalPrice > 0 ? ` · $${x.totalPrice}` : ""}
                 </b>
                 <p>
-                  {new Date(x.deliveryDate).toLocaleDateString()} · {x.deliveryTime}
+                  {x.address?.street || x.addressSnapshot?.street || ""}
+                  {x.address?.city || x.addressSnapshot?.city
+                    ? `, ${x.address?.city || x.addressSnapshot?.city}`
+                    : ""}{" "}
+                  · {new Date(x.deliveryDate).toLocaleDateString()} · {x.deliveryTime}
                   {x.adminNote ? ` · Note: ${x.adminNote}` : ""}
                 </p>
               </div>
