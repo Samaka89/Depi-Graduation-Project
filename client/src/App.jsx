@@ -1,17 +1,18 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { adminApi, api, getAdminToken, getUserToken } from "./api";
 import { useAutoRefresh } from "./sync";
 import HomePage from "./pages/HomePage";
 import { AuthPage, ForgotPasswordPage, ResetPasswordPage } from "./pages/AuthPages";
-import CustomerShell from "./pages/CustomerPages";
-import AdminLoginPage from "./pages/AdminLoginPage";
-import AdminLayout from "./pages/AdminLayout";
-import AdminDashboardPage from "./pages/AdminDashboardPage";
-import AdminPickupsPage from "./pages/AdminPickupsPage";
-import AdminBinRequestsPage from "./pages/AdminBinRequestsPage";
-import AdminCrudPage from "./pages/AdminCrudPage";
 import NotFoundPage from "./pages/NotFoundPage";
+
+const CustomerShell = lazy(() => import("./pages/CustomerPages"));
+const AdminLoginPage = lazy(() => import("./pages/AdminLoginPage"));
+const AdminLayout = lazy(() => import("./pages/AdminLayout"));
+const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage"));
+const AdminPickupsPage = lazy(() => import("./pages/AdminPickupsPage"));
+const AdminBinRequestsPage = lazy(() => import("./pages/AdminBinRequestsPage"));
+const AdminCrudPage = lazy(() => import("./pages/AdminCrudPage"));
 
 export default function App() {
   const [customerUser, setCustomerUser] = useState(null);
@@ -51,7 +52,8 @@ export default function App() {
   if (!ready) return <div className="loader">Loading Gaya Loop...</div>;
 
   return (
-    <Routes>
+    <Suspense fallback={<div className="loader">Loading Gaya Loop...</div>}>
+      <Routes>
       {/* Public Home & Customer Auth */}
       <Route
         path="/home"
@@ -148,6 +150,7 @@ export default function App() {
         path="*"
         element={<NotFoundPage user={customerUser} dark={dark} toggleDark={toggleDark} />}
       />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }

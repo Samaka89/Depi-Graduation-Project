@@ -628,6 +628,17 @@ function BinRequests() {
     selectedItems.reduce((sum, x) => sum + x.quantity * x.unitPrice, 0).toFixed(2)
   );
 
+  async function cancelBinRequest(id) {
+    if (!confirm("Cancel this bin request?")) return;
+    setError("");
+    try {
+      await api(`/bin-requests/${id}/cancel`, { method: "PATCH" });
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
@@ -813,7 +824,18 @@ function BinRequests() {
                   {x.adminNote ? ` · Note: ${x.adminNote}` : ""}
                 </p>
               </div>
-              <StatusBadge status={x.status} />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <StatusBadge status={x.status} />
+                {x.status === "Pending" && (
+                  <button
+                    type="button"
+                    className="btn-cancel"
+                    onClick={() => cancelBinRequest(x._id)}
+                  >
+                    {t("cancel")}
+                  </button>
+                )}
+              </div>
             </div>
           ))
         )}

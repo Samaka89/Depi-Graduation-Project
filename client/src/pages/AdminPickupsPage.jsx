@@ -28,11 +28,31 @@ export default function AdminPickupsPage() {
   const [factoryId, setFactoryId] = useState("");
   const [weight, setWeight] = useState(20);
   const [points, setPoints] = useState(200);
+  const [pickupRate, setPickupRate] = useState(1.8);
+  const [rateEffectiveFrom, setRateEffectiveFrom] = useState("");
+  const [savingRate, setSavingRate] = useState(false);
 
   async function loadPickups() {
     const res = await adminApi.get("/admin/pickups", { params: { status, search, page } });
     setPickups(res.data.data);
+    if (res.data.pickupRatePerKg !== undefined) setPickupRate(res.data.pickupRatePerKg);
+    if (res.data.rateEffectiveFrom) setRateEffectiveFrom(res.data.rateEffectiveFrom);
     setMeta(res.data.meta);
+  }
+
+  async function savePickupRate(e) {
+    e.preventDefault();
+    setSavingRate(true);
+    try {
+      const res = await adminApi.put("/admin/pickup-rate", { pickupRatePerKg: pickupRate });
+      setPickupRate(res.data.pickupRatePerKg);
+      if (res.data.effectiveFrom) setRateEffectiveFrom(res.data.effectiveFrom);
+      setMsg("Pickup rate saved for newly completed pickups!");
+    } catch (err) {
+      setMsg(err.response?.data?.message || "Failed to update rate");
+    } finally {
+      setSavingRate(false);
+    }
   }
 
   useAutoRefresh(loadPickups, [status, search, page]);
@@ -104,6 +124,35 @@ export default function AdminPickupsPage() {
       </div>
 
       {msg && <div className="alert alert-success py-2 small rounded-3 mb-0">{msg}</div>}
+
+      <form
+        onSubmit={savePickupRate}
+        className="card eco-card rounded-4 p-3 d-flex flex-wrap flex-sm-row align-items-sm-center justify-content-between gap-2"
+      >
+        <div>
+          <strong className="small text-primary">Pickup Revenue Rate ($/kg) — Applies to New Completions Only</strong>
+          {rateEffectiveFrom && (
+            <div className="text-muted" style={{ fontSize: "11px" }}>
+              Effective from: {new Date(rateEffectiveFrom).toLocaleString()}
+            </div>
+          )}
+        </div>
+        <div className="d-flex align-items-center gap-2">
+          <input
+            type="number"
+            min={0}
+            step="0.1"
+            required
+            className="form-control form-control-sm rounded-3"
+            style={{ width: "100px" }}
+            value={pickupRate}
+            onChange={(e) => setPickupRate(Number(e.target.value))}
+          />
+          <button type="submit" disabled={savingRate} className="btn btn-primary btn-sm px-3 rounded-3">
+            {savingRate ? "Saving..." : "Save Rate"}
+          </button>
+        </div>
+      </form>
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div className="period-selector border rounded-3 p-1 d-flex flex-wrap gap-1 shadow-sm">
@@ -366,7 +415,7 @@ export default function AdminPickupsPage() {
                         />
                       </div>
                       <div className="small text-muted bg-light rounded-3 p-2">
-                        Estimated Revenue: <strong className="text-primary">${(Number(weight || 0) * 1.8).toFixed(2)}</strong> ($1.80/kg)
+                        Estimated Revenue: <strong className="text-primary">${(Number(weight || 0) * Number(pickupRate || 0)).toFixed(2)}</strong> (${Number(pickupRate || 0).toFixed(2)}/kg)
                       </div>
                     </div>
                   )}

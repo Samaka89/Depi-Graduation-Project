@@ -131,7 +131,7 @@ router.get(
       filter.$or = [{ requestCode: regex }, { wasteType: regex }, { wasteTypes: regex }];
     }
 
-    const [pickups, total, pendingCount] = await Promise.all([
+    const [pickups, total, pendingCount, pricing] = await Promise.all([
       Pickup.find(filter)
         .populate("user", "name email")
         .populate("address")
@@ -143,12 +143,37 @@ router.get(
         .lean(),
       Pickup.countDocuments(filter),
       Pickup.countDocuments({ status: "Pending" }),
+      getPricingConfig(),
     ]);
 
     res.json({
       success: true,
       data: pickups,
+      pickupRatePerKg: pricing.pickupRatePerKg,
+      rateEffectiveFrom: pricing.updatedAt,
       meta: { page, total, totalPages: Math.max(Math.ceil(total / limit), 1), pendingCount },
+    });
+  })
+);
+
+router.put(
+  "/pickup-rate",
+  asyncHandler(async (req, res) => {
+    const rate = Number(req.body.pickupRatePerKg);
+    if (Number.isNaN(rate) || rate < 0 || rate > 1000) {
+      return res.status(400).json({ message: "Invalid pickup rate per kg." });
+    }
+    const cleanRate = Number(rate.toFixed(2));
+    const updated = await Pricing.findOneAndUpdate(
+      { key: "default" },
+      { $set: { pickupRatePerKg: cleanRate } },
+      { upsert: true, new: true }
+    ).lean();
+    res.json({
+      success: true,
+      pickupRatePerKg: updated.pickupRatePerKg,
+      effectiveFrom: updated.updatedAt,
+      message: "Pickup rate updated for newly completed pickups.",
     });
   })
 );
@@ -434,6 +459,23 @@ router.get(
   })
 );
 
+router.patch(
+  "/users/:id/status",
+  asyncHandler(async (req, res) => {
+    const nextStatus = req.body.status;
+    if (!["active", "suspended"].includes(nextStatus)) {
+      return res.status(400).json({ message: "Status must be active or suspended." });
+    }
+    const user = await User.findOneAndUpdate(
+      { _id: req.params.id, role: { $ne: "admin" } },
+      { $set: { status: nextStatus } },
+      { new: true }
+    ).select("-passwordHash");
+    if (!user) return res.status(404).json({ message: "User not found." });
+    res.json({ success: true, data: user, message: `User marked ${nextStatus}.` });
+  })
+);
+
 router.delete(
   "/users/:id",
   asyncHandler(async (req, res) => {
@@ -455,6 +497,21 @@ function mountCrud(path, Model, label) {
     `/${path}`,
     asyncHandler(async (req, res) => {
       res.status(201).json({ success: true, [label]: await Model.create(req.body) });
+    })
+  );
+  router.patch(
+    `/${path}/:id`,
+    asyncHandler(async (req, res) => {
+      const updates = { ...req.body };
+      delete updates._id;
+      delete updates.__v;
+      const item = await Model.findByIdAndUpdate(
+        req.params.id,
+        { $set: updates },
+        { new: true, runValidators: true }
+      );
+      if (!item) return res.status(404).json({ message: `${label} not found.` });
+      res.json({ success: true, [label]: item });
     })
   );
   router.delete(

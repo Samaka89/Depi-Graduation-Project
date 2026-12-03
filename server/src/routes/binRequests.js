@@ -85,4 +85,18 @@ router.post(
   })
 );
 
+router.patch(
+  "/:id/cancel",
+  asyncHandler(async (req, res) => {
+    const request = await BinRequest.findOne({ _id: req.params.id, user: req.user._id });
+    if (!request) return res.status(404).json({ message: "Bin request not found." });
+    if (request.status !== "Pending") {
+      return res.status(400).json({ message: "Only pending bin requests can be cancelled." });
+    }
+    request.status = "Cancelled";
+    await request.save();
+    res.json({ message: "Bin request cancelled.", request });
+  })
+);
+
 export default router;
