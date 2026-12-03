@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { Crosshair, Layers, MapPin, Trash2, X } from "lucide-react";
+import { Crosshair, Globe, Layers, MapPin, Trash2, X } from "lucide-react";
 import { api } from "../api";
 import { useLang } from "../i18n";
 
@@ -23,8 +23,8 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
   const tileLayerRef = useRef(null);
   const skipForwardRef = useRef(false);
 
-  const [mapStyle, setMapStyle] = useState("m"); // 'm' = Google Road, 'y' = Google Satellite Hybrid
-
+  const [mapStyle, setMapStyle] = useState("m"); // 'm' = Road, 'y' = Satellite
+  const [embedMode, setEmbedMode] = useState(false);
   const [form, setForm] = useState({
     nickname: "",
     type: "Home",
@@ -45,8 +45,9 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
     if (!mapRef.current || !markerRef.current) return;
     markerRef.current.setLatLng([lat, lng]);
     mapRef.current.setView([lat, lng], zoom || Math.max(mapRef.current.getZoom(), 14), {
-      animate: true,
+      animate: false,
     });
+    mapRef.current.invalidateSize();
   }
 
   async function reverseGeocode(lat, lng) {
@@ -82,7 +83,7 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
   }
 
   useEffect(() => {
-    if (!open || !mapContainerRef.current) return;
+    if (!open || embedMode || !mapContainerRef.current) return;
 
     const initialLat = form.lat || DEFAULT_CENTER[0];
     const initialLng = form.lng || DEFAULT_CENTER[1];
@@ -90,7 +91,13 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
       center: [initialLat, initialLng],
       zoom: 14,
       zoomControl: true,
+      fadeAnimation: false,
+      zoomAnimation: false,
+      markerZoomAnimation: false,
     });
+
+    let tileLoaded = false;
+    let fallbackTried = false;
 
     const googleTiles = L.tileLayer(
       `https://mt{s}.google.com/vt/lyrs=${mapStyle}&hl=en&x={x}&y={y}&z={z}`,
@@ -101,14 +108,26 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
       }
     );
 
-    let switchedFallback = false;
+    googleTiles.on("load", () => {
+      tileLoaded = true;
+    });
+    googleTiles.on("tileload", () => {
+      tileLoaded = true;
+    });
     googleTiles.on("tileerror", () => {
-      if (switchedFallback) return;
-      switchedFallback = true;
-      L.tileLayer(
+      if (fallbackTried) return;
+      fallbackTried = true;
+      const carto = L.tileLayer(
         "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
         { subdomains: "abcd", attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19 }
-      ).addTo(map);
+      );
+      carto.on("tileload", () => {
+        tileLoaded = true;
+      });
+      carto.on("tileerror", () => {
+        if (!tileLoaded) setEmbedMode(true);
+      });
+      carto.addTo(map);
     });
     googleTiles.addTo(map);
     tileLayerRef.current = googleTiles;
@@ -136,26 +155,30 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
 
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => map.invalidateSize()) : null;
     if (ro) ro.observe(mapContainerRef.current);
-    const t1 = setTimeout(() => map.invalidateSize(), 120);
+    const t1 = setTimeout(() => map.invalidateSize(), 100);
     const t2 = setTimeout(() => map.invalidateSize(), 350);
+    const fallbackTimer = setTimeout(() => {
+      if (!tileLoaded) setEmbedMode(true);
+    }, 3500);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(fallbackTimer);
       if (ro) ro.disconnect();
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
       tileLayerRef.current = null;
     };
-  }, [open]);
+  }, [open, embedMode]);
 
   useEffect(() => {
-    if (!tileLayerRef.current) return;
+    if (!tileLayerRef.current || embedMode) return;
     tileLayerRef.current.setUrl(
       `https://mt{s}.google.com/vt/lyrs=${mapStyle}&hl=en&x={x}&y={y}&z={z}`
     );
-  }, [mapStyle]);
+  }, [mapStyle, embedMode]);
 
   // Forward geocode when user types street / city manually
   useEffect(() => {
@@ -257,6 +280,10 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
 
   if (!open) return null;
 
+  const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
+    `${form.lat},${form.lng}`
+  )}&t=${mapStyle === "y" ? "k" : "m"}&z=15&output=embed`;
+
   return (
     <div className="gaya-modal-backdrop" onClick={onClose}>
       <div className="gaya-modal" onClick={(e) => e.stopPropagation()}>
@@ -284,13 +311,31 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
             >
               <Layers size={15} /> {mapStyle === "m" ? "Satellite" : "Road Map"}
             </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setEmbedMode((v) => !v)}
+            >
+              <Globe size={15} /> {embedMode ? "Pin Map" : "Google Embed"}
+            </button>
           </div>
           <span className="map-coords">
             {geoStatus || `${Number(form.lat).toFixed(4)}, ${Number(form.lng).toFixed(4)}`}
           </span>
         </div>
 
-        <div ref={mapContainerRef} className="gaya-leaflet-box" />
+        {embedMode ? (
+          <iframe
+            title="Google Maps Location"
+            src={embedUrl}
+            className="gaya-leaflet-box"
+            style={{ border: 0 }}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        ) : (
+          <div ref={mapContainerRef} className="gaya-leaflet-box" />
+        )}
 
         <form className="form" onSubmit={handleSubmit}>
           <div className="twocol">
