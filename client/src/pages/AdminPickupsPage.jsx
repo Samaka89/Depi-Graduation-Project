@@ -142,6 +142,7 @@ export default function AdminPickupsPage() {
                 <th>Waste</th>
                 <th>Status</th>
                 <th>Driver</th>
+                <th>Revenue</th>
                 <th>Points</th>
                 <th className="text-end">Actions</th>
               </tr>
@@ -158,6 +159,9 @@ export default function AdminPickupsPage() {
                     </span>
                   </td>
                   <td>{p.driverId?.name || "Unassigned"}</td>
+                  <td className="fw-semibold text-primary">
+                    {p.revenueAmount > 0 ? `$${p.revenueAmount.toFixed(2)}` : "—"}
+                  </td>
                   <td>{p.pointsAwarded ? `+${p.pointsAwarded}` : "—"}</td>
                   <td className="text-end">
                     <div className="d-inline-flex flex-wrap justify-content-end gap-1">
@@ -336,16 +340,21 @@ export default function AdminPickupsPage() {
                     </>
                   )}
                   {mode === "complete" && (
-                    <div>
-                      <label className="form-label small fw-bold text-muted">Actual Weight (kg)</label>
-                      <input
-                        type="number"
-                        className="form-control rounded-3"
-                        value={weight}
-                        onChange={(e) => setWeight(e.target.value)}
-                        min={1}
-                        required
-                      />
+                    <div className="d-grid gap-2">
+                      <div>
+                        <label className="form-label small fw-bold text-muted">Actual Weight (kg)</label>
+                        <input
+                          type="number"
+                          className="form-control rounded-3"
+                          value={weight}
+                          onChange={(e) => setWeight(e.target.value)}
+                          min={1}
+                          required
+                        />
+                      </div>
+                      <div className="small text-muted bg-light rounded-3 p-2">
+                        Estimated Revenue: <strong className="text-primary">${(Number(weight || 0) * 1.8).toFixed(2)}</strong> ($1.80/kg)
+                      </div>
                     </div>
                   )}
                   {mode === "award" && (

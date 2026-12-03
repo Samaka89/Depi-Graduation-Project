@@ -5,6 +5,7 @@ import Address from "../models/Address.js";
 import Notification from "../models/Notification.js";
 import RewardTransaction from "../models/RewardTransaction.js";
 import { Bin, Driver, Factory, BinRequest } from "../models/Operations.js";
+import Pricing, { DEFAULT_BIN_PRICES, getPricingConfig } from "../models/Pricing.js";
 import { requireAdminAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
@@ -239,9 +240,13 @@ router.patch(
 
     pickup.status = status;
     if (status === "Completed") {
+      const cfg = await getPricingConfig();
       const kg = Number(actualWeightKg) || pickup.estimatedWeightKg || 0;
       pickup.actualWeightKg = kg;
-      pickup.revenueAmount = revenueAmount ? Number(revenueAmount) : Number((kg * 1.8).toFixed(2));
+      pickup.revenueAmount =
+        revenueAmount !== undefined && revenueAmount !== ""
+          ? Number(revenueAmount)
+          : Number((kg * cfg.pickupRatePerKg).toFixed(2));
       pickup.co2SavedKg = Number((kg * 2).toFixed(2));
       await User.findByIdAndUpdate(pickup.user, { $inc: { totalRecycledKg: kg } });
     }
@@ -311,7 +316,7 @@ router.get(
       filter.$or = [{ requestCode: regex }, { binTypes: regex }];
     }
 
-    const [requests, total, pendingCount] = await Promise.all([
+    const [requests, total, pendingCount, pricing] = await Promise.all([
       BinRequest.find(filter)
         .populate("user", "name email")
         .populate("address")
@@ -321,13 +326,35 @@ router.get(
         .lean(),
       BinRequest.countDocuments(filter),
       BinRequest.countDocuments({ status: "Pending" }),
+      getPricingConfig(),
     ]);
 
     res.json({
       success: true,
       data: requests,
+      prices: pricing.binPrices,
       meta: { page, total, totalPages: Math.max(Math.ceil(total / limit), 1), pendingCount },
     });
+  })
+);
+
+router.put(
+  "/bin-prices",
+  asyncHandler(async (req, res) => {
+    const nextPrices = {};
+    for (const key of Object.keys(DEFAULT_BIN_PRICES)) {
+      const val = Number(req.body[key]);
+      if (Number.isNaN(val) || val < 0 || val > 10000) {
+        return res.status(400).json({ message: `Invalid price for ${key}.` });
+      }
+      nextPrices[key] = Number(val.toFixed(2));
+    }
+    const updated = await Pricing.findOneAndUpdate(
+      { key: "default" },
+      { $set: { binPrices: nextPrices } },
+      { upsert: true, new: true }
+    ).lean();
+    res.json({ success: true, data: updated.binPrices, message: "Bin prices updated." });
   })
 );
 

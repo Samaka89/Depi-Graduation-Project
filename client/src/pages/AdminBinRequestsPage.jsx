@@ -4,14 +4,19 @@ import { useAutoRefresh } from "../sync";
 
 const BADGE = {
   Pending: "text-bg-warning",
-  Approved: "text-bg-primary",
+  Assigned: "text-bg-primary",
   Delivered: "text-bg-success",
   Rejected: "text-bg-danger",
   Cancelled: "text-bg-danger",
 };
 
+const DEFAULT_PRICES = { Small: 10, Medium: 18, Large: 25, Smart: 45 };
+
 export default function AdminBinRequestsPage() {
   const [requests, setRequests] = useState([]);
+  const [prices, setPrices] = useState(DEFAULT_PRICES);
+  const [priceMsg, setPriceMsg] = useState("");
+  const [savingPrices, setSavingPrices] = useState(false);
   const [meta, setMeta] = useState({ page: 1, totalPages: 1, total: 0, pendingCount: 0 });
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
@@ -20,6 +25,7 @@ export default function AdminBinRequestsPage() {
   async function loadBins() {
     const res = await adminApi.get("/admin/bin-requests", { params: { status, search, page } });
     setRequests(res.data.data);
+    if (res.data.prices) setPrices(res.data.prices);
     setMeta(res.data.meta);
   }
 
@@ -31,17 +37,76 @@ export default function AdminBinRequestsPage() {
     loadBins();
   }
 
+  async function savePrices(e) {
+    e.preventDefault();
+    setPriceMsg("");
+    setSavingPrices(true);
+    try {
+      const res = await adminApi.put("/admin/bin-prices", prices);
+      setPrices(res.data.data);
+      setPriceMsg("Bin prices saved & synced to customers!");
+    } catch (err) {
+      setPriceMsg(err.response?.data?.message || "Failed to update prices");
+    } finally {
+      setSavingPrices(false);
+    }
+  }
+
+  function calcFallbackTotal(r) {
+    if (r.totalPrice > 0) return r.totalPrice;
+    if (r.items?.length) {
+      return r.items.reduce(
+        (sum, it) => sum + (it.quantity || 1) * (it.unitPrice ?? prices[it.binType] ?? 0),
+        0
+      );
+    }
+    return (r.binTypes || []).reduce((sum, bt) => sum + (prices[bt] ?? 0), 0);
+  }
+
   return (
     <div className="d-flex flex-column gap-3">
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
           <h3 className="fw-bold mb-0">Bin Requests</h3>
-          <small className="text-muted">Approve, deliver, or reject smart bin requests</small>
+          <small className="text-muted">Manage bin unit prices, quantities, and delivery status</small>
         </div>
         <span className="badge rounded-pill text-bg-warning px-3 py-2">
           {meta.pendingCount} pending
         </span>
       </div>
+
+      {/* Live Bin Unit Pricing Control */}
+      <form onSubmit={savePrices} className="card eco-card rounded-4 p-3">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <strong className="small text-primary">Bin Unit Prices ($ USD) — Synced to Customers</strong>
+          {priceMsg && <span className="small text-success fw-semibold">{priceMsg}</span>}
+        </div>
+        <div className="row g-2 align-items-end">
+          {["Small", "Medium", "Large", "Smart"].map((type) => (
+            <div className="col-6 col-sm-3 col-md-2" key={type}>
+              <label className="form-label small text-muted mb-1">{type} ($)</label>
+              <input
+                type="number"
+                min={0}
+                step="0.5"
+                required
+                className="form-control form-control-sm rounded-3"
+                value={prices[type] ?? 0}
+                onChange={(e) => setPrices({ ...prices, [type]: Number(e.target.value) })}
+              />
+            </div>
+          ))}
+          <div className="col-12 col-md-4 d-flex justify-content-md-end">
+            <button
+              type="submit"
+              disabled={savingPrices}
+              className="btn btn-primary btn-sm px-3 rounded-3"
+            >
+              {savingPrices ? "Saving..." : "Save Prices"}
+            </button>
+          </div>
+        </div>
+      </form>
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div className="period-selector border rounded-3 p-1 d-flex flex-wrap gap-1 shadow-sm">
@@ -79,65 +144,65 @@ export default function AdminBinRequestsPage() {
                 <th>Code</th>
                 <th>Customer</th>
                 <th>Address</th>
-                <th>Bin Types</th>
+                <th>Items &amp; Qty</th>
+                <th>Total Price</th>
                 <th>Status</th>
                 <th className="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {requests.map((r) => (
-                <tr key={r._id}>
-                  <td className="fw-bold text-nowrap">#{r.requestCode}</td>
-                  <td>{r.user?.name || "Unknown"}</td>
-                  <td>{r.address?.street || r.addressSnapshot?.street}</td>
-                  <td>
-                    {r.items?.length
-                      ? r.items.map((it) => `${it.quantity}× ${it.binType}`).join(", ")
-                      : (r.binTypes || []).join(", ")}
-                    {r.totalPrice > 0 && (
-                      <span className="ms-2 badge rounded-pill text-bg-success bg-opacity-10 text-success">
-                        ${r.totalPrice}
+              {requests.map((r) => {
+                const total = calcFallbackTotal(r);
+                return (
+                  <tr key={r._id}>
+                    <td className="fw-bold text-nowrap">#{r.requestCode}</td>
+                    <td>{r.user?.name || "Unknown"}</td>
+                    <td>{r.address?.street || r.addressSnapshot?.street}</td>
+                    <td>
+                      {r.items?.length
+                        ? r.items.map((it) => `${it.quantity}× ${it.binType}`).join(", ")
+                        : (r.binTypes || []).map((bt) => `1× ${bt}`).join(", ")}
+                    </td>
+                    <td className="fw-bold text-primary">${total}</td>
+                    <td>
+                      <span className={`badge rounded-pill ${BADGE[r.status] || "text-bg-secondary"}`}>
+                        {r.status}
                       </span>
-                    )}
-                  </td>
-                  <td>
-                    <span className={`badge rounded-pill ${BADGE[r.status] || "text-bg-secondary"}`}>
-                      {r.status}
-                    </span>
-                  </td>
-                  <td className="text-end">
-                    <div className="d-inline-flex flex-wrap justify-content-end gap-1">
-                      {r.status === "Pending" && (
-                        <>
+                    </td>
+                    <td className="text-end">
+                      <div className="d-inline-flex flex-wrap justify-content-end gap-1">
+                        {r.status === "Pending" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => changeStatus(r._id, "Approved")}
+                              className="btn btn-outline-primary btn-sm rounded-2"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => changeStatus(r._id, "Rejected")}
+                              className="btn btn-outline-danger btn-sm rounded-2"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+                        {["Pending", "Approved"].includes(r.status) && (
                           <button
                             type="button"
-                            onClick={() => changeStatus(r._id, "Approved")}
-                            className="btn btn-outline-primary btn-sm rounded-2"
+                            onClick={() => changeStatus(r._id, "Delivered")}
+                            className="btn btn-success btn-sm rounded-2"
                           >
-                            Approve
+                            Delivered
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => changeStatus(r._id, "Rejected")}
-                            className="btn btn-outline-danger btn-sm rounded-2"
-                          >
-                            Reject
-                          </button>
-                        </>
-                      )}
-                      {["Pending", "Approved"].includes(r.status) && (
-                        <button
-                          type="button"
-                          onClick={() => changeStatus(r._id, "Delivered")}
-                          className="btn btn-success btn-sm rounded-2"
-                        >
-                          Delivered
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

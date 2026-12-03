@@ -480,17 +480,13 @@ function Schedule() {
   );
 }
 
-const BIN_CATALOG = [
-  { type: "Small", price: 10 },
-  { type: "Medium", price: 18 },
-  { type: "Large", price: 25 },
-  { type: "Smart", price: 45 },
-];
+const DEFAULT_BIN_PRICES = { Small: 10, Medium: 18, Large: 25, Smart: 45 };
 
 function BinRequests() {
   const { t } = useLang();
   const [addresses, setAddresses] = useState([]);
   const [smartBins, setSmartBins] = useState([]);
+  const [binPrices, setBinPrices] = useState(DEFAULT_BIN_PRICES);
   const [rows, setRows] = useState([]);
   const [mapOpen, setMapOpen] = useState(false);
   const [quantities, setQuantities] = useState({ Small: 0, Medium: 0, Large: 0, Smart: 0 });
@@ -512,6 +508,7 @@ function BinRequests() {
       ]);
       setAddresses(addrRes.addresses);
       setRows(binRes.requests);
+      if (binRes.prices) setBinPrices({ ...DEFAULT_BIN_PRICES, ...binRes.prices });
       setSmartBins((hubsRes.bins || []).filter((b) => b.status === "Active"));
       if (addrRes.addresses[0]) {
         setForm((prev) => ({ ...prev, address: prev.address || addrRes.addresses[0]._id }));
@@ -557,12 +554,19 @@ function BinRequests() {
     setForm((prev) => ({ ...prev, address: targetId }));
   }
 
-  const selectedItems = BIN_CATALOG.filter((b) => quantities[b.type] > 0).map((b) => ({
+  const catalog = ["Small", "Medium", "Large", "Smart"].map((type) => ({
+    type,
+    price: Number(binPrices[type] ?? DEFAULT_BIN_PRICES[type]),
+  }));
+
+  const selectedItems = catalog.filter((b) => quantities[b.type] > 0).map((b) => ({
     binType: b.type,
     quantity: quantities[b.type],
     unitPrice: b.price,
   }));
-  const totalPrice = selectedItems.reduce((sum, x) => sum + x.quantity * x.unitPrice, 0);
+  const totalPrice = Number(
+    selectedItems.reduce((sum, x) => sum + x.quantity * x.unitPrice, 0).toFixed(2)
+  );
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -615,7 +619,7 @@ function BinRequests() {
 
           <label>{t("binTypes")}</label>
           <div className="bin-qty-grid">
-            {BIN_CATALOG.map((b) => {
+            {catalog.map((b) => {
               const qty = quantities[b.type] || 0;
               const active = qty > 0;
               return (
