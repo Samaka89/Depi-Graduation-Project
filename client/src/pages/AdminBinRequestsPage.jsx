@@ -16,6 +16,7 @@ const DEFAULT_PRICES = { Small: 10, Medium: 18, Large: 25, Smart: 45 };
 export default function AdminBinRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [prices, setPrices] = useState(DEFAULT_PRICES);
+  const [effectiveFrom, setEffectiveFrom] = useState("");
   const [priceMsg, setPriceMsg] = useState("");
   const [savingPrices, setSavingPrices] = useState(false);
   const [meta, setMeta] = useState({ page: 1, totalPages: 1, total: 0, pendingCount: 0 });
@@ -28,6 +29,7 @@ export default function AdminBinRequestsPage() {
     const res = await adminApi.get("/admin/bin-requests", { params: { status, search, page } });
     setRequests(res.data.data);
     if (res.data.prices) setPrices(res.data.prices);
+    if (res.data.priceEffectiveFrom) setEffectiveFrom(res.data.priceEffectiveFrom);
     setMeta(res.data.meta);
   }
 
@@ -46,7 +48,9 @@ export default function AdminBinRequestsPage() {
     try {
       const res = await adminApi.put("/admin/bin-prices", prices);
       setPrices(res.data.data);
-      setPriceMsg("Bin prices saved & synced to customers!");
+      if (res.data.effectiveFrom) setEffectiveFrom(res.data.effectiveFrom);
+      setPriceMsg("Saved! Applies only to new requests from now on.");
+      loadBins();
     } catch (err) {
       setPriceMsg(err.response?.data?.message || "Failed to update prices");
     } finally {
@@ -58,11 +62,11 @@ export default function AdminBinRequestsPage() {
     if (r.totalPrice > 0) return r.totalPrice;
     if (r.items?.length) {
       return r.items.reduce(
-        (sum, it) => sum + (it.quantity || 1) * (it.unitPrice ?? prices[it.binType] ?? 0),
+        (sum, it) => sum + (it.quantity || 1) * (it.unitPrice ?? DEFAULT_PRICES[it.binType] ?? 0),
         0
       );
     }
-    return (r.binTypes || []).reduce((sum, bt) => sum + (prices[bt] ?? 0), 0);
+    return (r.binTypes || []).reduce((sum, bt) => sum + (DEFAULT_PRICES[bt] ?? 0), 0);
   }
 
   return (
@@ -80,7 +84,14 @@ export default function AdminBinRequestsPage() {
       {/* Live Bin Unit Pricing Control */}
       <form onSubmit={savePrices} className="card eco-card rounded-4 p-3">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-          <strong className="small text-primary">Bin Unit Prices ($ USD) — Synced to Customers</strong>
+          <div>
+            <strong className="small text-primary">Bin Unit Prices ($ USD) — Applies to New Requests Only</strong>
+            {effectiveFrom && (
+              <div className="text-muted" style={{ fontSize: "11px" }}>
+                Effective from: {new Date(effectiveFrom).toLocaleString()}
+              </div>
+            )}
+          </div>
           {priceMsg && <span className="small text-success fw-semibold">{priceMsg}</span>}
         </div>
         <div className="row g-2 align-items-end">

@@ -333,6 +333,7 @@ router.get(
       success: true,
       data: requests,
       prices: pricing.binPrices,
+      priceEffectiveFrom: pricing.updatedAt,
       meta: { page, total, totalPages: Math.max(Math.ceil(total / limit), 1), pendingCount },
     });
   })
@@ -349,12 +350,44 @@ router.put(
       }
       nextPrices[key] = Number(val.toFixed(2));
     }
+
+    // Snapshot previous prices onto any legacy bin requests created before pricing snapshots existed
+    const prevCfg = await getPricingConfig();
+    const prevPrices = prevCfg.binPrices;
+    const legacyRequests = await BinRequest.find({
+      $or: [{ totalPrice: { $exists: false } }, { totalPrice: 0 }, { items: { $size: 0 } }],
+    });
+
+    for (const legacy of legacyRequests) {
+      const frozenItems = (legacy.items?.length ? legacy.items : (legacy.binTypes || []).map((bt) => ({
+        binType: bt,
+        quantity: 1,
+      }))).map((it) => ({
+        binType: it.binType,
+        quantity: it.quantity || 1,
+        unitPrice: it.unitPrice > 0 ? it.unitPrice : Number(prevPrices[it.binType] ?? 0),
+      }));
+      const frozenTotal = Number(
+        frozenItems.reduce((sum, it) => sum + it.quantity * it.unitPrice, 0).toFixed(2)
+      );
+      if (frozenItems.length) {
+        legacy.items = frozenItems;
+        if (!legacy.totalPrice) legacy.totalPrice = frozenTotal;
+        await legacy.save();
+      }
+    }
+
     const updated = await Pricing.findOneAndUpdate(
       { key: "default" },
       { $set: { binPrices: nextPrices } },
       { upsert: true, new: true }
     ).lean();
-    res.json({ success: true, data: updated.binPrices, message: "Bin prices updated." });
+    res.json({
+      success: true,
+      data: updated.binPrices,
+      effectiveFrom: updated.updatedAt,
+      message: "Bin prices updated for new requests only.",
+    });
   })
 );
 

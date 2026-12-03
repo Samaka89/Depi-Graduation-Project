@@ -34,6 +34,7 @@ export async function getPricingConfig() {
   return {
     binPrices: { ...DEFAULT_BIN_PRICES, ...(doc.binPrices || {}) },
     pickupRatePerKg: Number(doc.pickupRatePerKg ?? DEFAULT_PICKUP_RATE_PER_KG),
+    updatedAt: doc.updatedAt || doc.createdAt || new Date(),
   };
 }
 
