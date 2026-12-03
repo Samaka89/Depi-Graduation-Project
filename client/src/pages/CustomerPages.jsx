@@ -23,12 +23,14 @@ import {
   UserCheck,
   Award,
   XCircle,
+  Check,
 } from "lucide-react";
 import { api } from "../api";
 import { useAutoRefresh } from "../sync";
 import { useLang } from "../i18n";
 import ThemeToggle from "../ThemeToggle";
 import AddressMapModal from "../components/AddressMapModal";
+import MapPreviewBox from "../components/MapPreviewBox";
 import NotFoundPage from "./NotFoundPage";
 
 const NAV_LINKS = [
@@ -84,6 +86,7 @@ function StatusBadge({ status }) {
 }
 
 function PickupTimeline({ status, driver }) {
+  const { t } = useLang();
   if (status === "Cancelled") {
     return (
       <div className="timeline-cancelled-bar">
@@ -96,13 +99,27 @@ function PickupTimeline({ status, driver }) {
     PICKUP_STEPS.findIndex((s) => s.key === normalized),
     0
   );
-  const progressPct = (activeIdx / (PICKUP_STEPS.length - 1)) * 100;
+  const currentStep = PICKUP_STEPS[activeIdx];
+  const progressPct = Math.round(((activeIdx + 1) / PICKUP_STEPS.length) * 100);
+  const trackFillPct = (activeIdx / (PICKUP_STEPS.length - 1)) * 100;
 
   return (
     <div className="pickup-timeline-pro">
+      <div className={`timeline-stage-banner tone-${currentStep.color}`}>
+        <span className="timeline-banner-left">
+          <span className="timeline-pulse" />
+          <strong>
+            {t("currentStage")}: {currentStep.label}
+          </strong>
+        </span>
+        <span className="timeline-banner-right">
+          {t("stepOf")} {activeIdx + 1} {t("ofTotal")} {PICKUP_STEPS.length} · {progressPct}%
+        </span>
+      </div>
+
       <div className="timeline-track-wrap">
         <div className="timeline-track-bg" />
-        <div className="timeline-track-fill" style={{ width: `${progressPct}%` }} />
+        <div className="timeline-track-fill" style={{ width: `${trackFillPct}%` }} />
         <div className="timeline-nodes">
           {PICKUP_STEPS.map((step, idx) => {
             const StepIcon = step.Icon;
@@ -110,14 +127,16 @@ function PickupTimeline({ status, driver }) {
             return (
               <div key={step.key} className={`timeline-node ${state} tone-${step.color}`}>
                 <span className="timeline-badge">
-                  <StepIcon size={13} />
+                  {state === "done" ? <Check size={14} strokeWidth={2.8} /> : <StepIcon size={14} />}
                 </span>
                 <span className="timeline-label">{step.label}</span>
+                {state === "current" && <span className="timeline-now-tag">{t("nowBadge")}</span>}
               </div>
             );
           })}
         </div>
       </div>
+
       {driver?.name && (
         <div className="timeline-driver">
           <Truck size={14} /> <span>{driver.name}</span>
@@ -128,7 +147,10 @@ function PickupTimeline({ status, driver }) {
   );
 }
 
-function PickupRows({ rows }) {
+function PickupRows({ rows, renderActions }) {
+  const { t } = useLang();
+  const [mapRowId, setMapRowId] = useState("");
+
   if (!rows.length) {
     return (
       <div className="empty">
@@ -141,26 +163,54 @@ function PickupRows({ rows }) {
 
   return (
     <div className="pickup-cards-list">
-      {rows.map((row) => (
-        <div className="pickup-card" key={row._id}>
-          <div className="pickup-card-top">
-            <div className="pickup-card-meta">
-              <strong className="pickup-code">
-                #{row.requestCode || row._id.slice(-6).toUpperCase()}
-              </strong>
-              <span className="pickup-waste-pill">
-                <Recycle size={13} /> {row.wasteTypes?.join(", ") || row.wasteType}
-                {row.estimatedWeightKg ? ` · ${row.estimatedWeightKg} kg` : ""}
-              </span>
-              <span className="pickup-date-chip">
-                {new Date(row.pickupDate).toLocaleDateString()} · {row.pickupTime}
-              </span>
+      {rows.map((row) => {
+        const addrText =
+          [row.address?.street || row.addressSnapshot?.street, row.address?.city || row.addressSnapshot?.city]
+            .filter(Boolean)
+            .join(", ") || "";
+        const showMap = mapRowId === row._id;
+        return (
+          <div className="pickup-card" key={row._id}>
+            <div className="pickup-card-top">
+              <div className="pickup-card-meta">
+                <strong className="pickup-code">
+                  #{row.requestCode || row._id.slice(-6).toUpperCase()}
+                </strong>
+                <span className="pickup-waste-pill">
+                  <Recycle size={13} /> {row.wasteTypes?.join(", ") || row.wasteType}
+                  {row.estimatedWeightKg ? ` · ${row.estimatedWeightKg} kg` : ""}
+                </span>
+                <span className="pickup-date-chip">
+                  {new Date(row.pickupDate).toLocaleDateString()} · {row.pickupTime}
+                </span>
+                {(addrText || row.address?.lat) && (
+                  <button
+                    type="button"
+                    className="pickup-map-btn"
+                    onClick={() => setMapRowId(showMap ? "" : row._id)}
+                  >
+                    <MapPin size={12} /> {row.address?.nickname || addrText || t("viewMap")}
+                  </button>
+                )}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <StatusBadge status={row.status} />
+                {renderActions?.(row)}
+              </div>
             </div>
-            <StatusBadge status={row.status} />
+            <PickupTimeline status={row.status} driver={row.driverId} />
+            {showMap && (
+              <MapPreviewBox
+                lat={row.address?.lat}
+                lng={row.address?.lng}
+                query={addrText}
+                label={addrText || row.address?.nickname}
+                height={175}
+              />
+            )}
           </div>
-          <PickupTimeline status={row.status} driver={row.driverId} />
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -355,6 +405,16 @@ function Schedule() {
                 </option>
               ))}
             </select>
+            {(() => {
+              const sel = addresses.find((a) => a._id === form.address);
+              if (!sel) return null;
+              const q = [sel.street, sel.city, sel.governorate].filter(Boolean).join(", ");
+              return (
+                <div style={{ marginTop: "10px" }}>
+                  <MapPreviewBox lat={sel.lat} lng={sel.lng} query={q} label={`${sel.nickname} — ${q}`} height={175} />
+                </div>
+              );
+            })()}
           </div>
 
           {!addresses.length && (
@@ -615,6 +675,16 @@ function BinRequests() {
                 </option>
               ))}
             </select>
+            {(() => {
+              const sel = addresses.find((a) => a._id === form.address);
+              if (!sel) return null;
+              const q = [sel.street, sel.city, sel.governorate].filter(Boolean).join(", ");
+              return (
+                <div style={{ marginTop: "10px" }}>
+                  <MapPreviewBox lat={sel.lat} lng={sel.lng} query={q} label={`${sel.nickname} — ${q}`} height={175} />
+                </div>
+              );
+            })()}
           </div>
 
           <label>{t("binTypes")}</label>
@@ -868,54 +938,32 @@ function HistoryPage() {
             <b>No requests found</b>
           </div>
         ) : (
-          <div className="pickup-cards-list">
-            {list.map((x) => (
-              <div className="pickup-card" key={x._id}>
-                <div className="pickup-card-top">
-                  <div className="pickup-card-meta">
-                    <strong className="pickup-code">
-                      #{x.requestCode || x._id.slice(-6).toUpperCase()}
-                    </strong>
-                    <span className="pickup-waste-pill">
-                      <Recycle size={13} /> {x.wasteTypes?.join(", ") || x.wasteType}
-                      {x.estimatedWeightKg ? ` · ${x.estimatedWeightKg} kg` : ""}
-                    </span>
-                    <span className="pickup-date-chip">
-                      {new Date(x.pickupDate).toLocaleDateString()} · {x.pickupTime}
-                    </span>
-                    <span className="pickup-addr-chip">
-                      <MapPin size={12} /> {x.address?.nickname || x.address?.street || "—"}
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                    <StatusBadge status={x.status} />
-                    {["Pending", "Confirmed"].includes(x.status) && (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-resched"
-                          onClick={() =>
-                            setEditing({
-                              id: x._id,
-                              code: x.requestCode || x._id.slice(-6).toUpperCase(),
-                              pickupDate: new Date(x.pickupDate).toISOString().slice(0, 10),
-                              pickupTime: x.pickupTime || "Morning",
-                            })
-                          }
-                        >
-                          {t("reschedule")}
-                        </button>
-                        <button type="button" className="btn-cancel" onClick={() => cancel(x._id)}>
-                          {t("cancel")}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <PickupTimeline status={x.status} driver={x.driverId} />
-              </div>
-            ))}
-          </div>
+          <PickupRows
+            rows={list}
+            renderActions={(x) =>
+              ["Pending", "Confirmed"].includes(x.status) && (
+                <>
+                  <button
+                    type="button"
+                    className="btn-resched"
+                    onClick={() =>
+                      setEditing({
+                        id: x._id,
+                        code: x.requestCode || x._id.slice(-6).toUpperCase(),
+                        pickupDate: new Date(x.pickupDate).toISOString().slice(0, 10),
+                        pickupTime: x.pickupTime || "Morning",
+                      })
+                    }
+                  >
+                    {t("reschedule")}
+                  </button>
+                  <button type="button" className="btn-cancel" onClick={() => cancel(x._id)}>
+                    {t("cancel")}
+                  </button>
+                </>
+              )
+            }
+          />
         )}
       </Panel>
     </>

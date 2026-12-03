@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { adminApi } from "../api";
 import { useAutoRefresh } from "../sync";
+import MapPreviewBox from "../components/MapPreviewBox";
 
 const BADGE = {
   Pending: "text-bg-warning",
@@ -21,6 +22,7 @@ export default function AdminBinRequestsPage() {
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [mapItem, setMapItem] = useState(null);
 
   async function loadBins() {
     const res = await adminApi.get("/admin/bin-requests", { params: { status, search, page } });
@@ -157,7 +159,16 @@ export default function AdminBinRequestsPage() {
                   <tr key={r._id}>
                     <td className="fw-bold text-nowrap">#{r.requestCode}</td>
                     <td>{r.user?.name || "Unknown"}</td>
-                    <td>{r.address?.street || r.addressSnapshot?.street}</td>
+                    <td>
+                      <div>{r.address?.street || r.addressSnapshot?.street}</div>
+                      <button
+                        type="button"
+                        onClick={() => setMapItem(r)}
+                        className="btn btn-link btn-sm p-0 text-primary text-decoration-none fw-semibold"
+                      >
+                        View on Map
+                      </button>
+                    </td>
                     <td>
                       {r.items?.length
                         ? r.items.map((it) => `${it.quantity}× ${it.binType}`).join(", ")
@@ -231,6 +242,33 @@ export default function AdminBinRequestsPage() {
           </div>
         </div>
       </div>
+
+      {mapItem && (
+        <div className="modal d-block bg-dark bg-opacity-50" onClick={() => setMapItem(null)}>
+          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content rounded-4 border-0 shadow p-3">
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <h6 className="fw-bold text-primary mb-0">
+                  Delivery Location · #{mapItem.requestCode}
+                </h6>
+                <button type="button" className="btn-close" onClick={() => setMapItem(null)} />
+              </div>
+              <MapPreviewBox
+                lat={mapItem.address?.lat}
+                lng={mapItem.address?.lng}
+                query={[
+                  mapItem.address?.street || mapItem.addressSnapshot?.street,
+                  mapItem.address?.city || mapItem.addressSnapshot?.city,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                label={mapItem.address?.street || mapItem.addressSnapshot?.street}
+                height={240}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

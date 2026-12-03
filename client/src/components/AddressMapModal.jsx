@@ -15,7 +15,15 @@ function makePinIcon() {
   });
 }
 
-export default function AddressMapModal({ open, onClose, addresses, onSaved, onDeleted }) {
+export default function AddressMapModal({
+  open,
+  onClose,
+  addresses = [],
+  onSaved,
+  onDeleted,
+  pickOnly = false,
+  onPickLocation,
+}) {
   const { t } = useLang();
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
@@ -243,6 +251,17 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    if (pickOnly && onPickLocation) {
+      onPickLocation({
+        street: form.street,
+        city: form.city,
+        governorate: form.governorate,
+        lat: form.lat,
+        lng: form.lng,
+      });
+      onClose();
+      return;
+    }
     setSaving(true);
     try {
       const res = await api("/addresses", {
@@ -260,7 +279,7 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
         lat: DEFAULT_CENTER[0],
         lng: DEFAULT_CENTER[1],
       });
-      onSaved(res.address);
+      onSaved?.(res.address);
       onClose();
     } catch (err) {
       setError(err.message);
@@ -338,25 +357,27 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
         )}
 
         <form className="form" onSubmit={handleSubmit}>
-          <div className="twocol">
-            <label>
-              {t("addressName")}
-              <input
-                required
-                placeholder="Home"
-                value={form.nickname}
-                onChange={(e) => setForm({ ...form, nickname: e.target.value })}
-              />
-            </label>
-            <label>
-              {t("type")}
-              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-                <option>Home</option>
-                <option>Work</option>
-                <option>Other</option>
-              </select>
-            </label>
-          </div>
+          {!pickOnly && (
+            <div className="twocol">
+              <label>
+                {t("addressName")}
+                <input
+                  required
+                  placeholder="Home"
+                  value={form.nickname}
+                  onChange={(e) => setForm({ ...form, nickname: e.target.value })}
+                />
+              </label>
+              <label>
+                {t("type")}
+                <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+                  <option>Home</option>
+                  <option>Work</option>
+                  <option>Other</option>
+                </select>
+              </label>
+            </div>
+          )}
 
           <div className="twocol">
             <label>
@@ -402,12 +423,12 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
               {t("close")}
             </button>
             <button type="submit" className="primary" disabled={saving}>
-              {saving ? "..." : t("saveAddress")}
+              {saving ? "..." : pickOnly ? "Use This Location" : t("saveAddress")}
             </button>
           </div>
         </form>
 
-        {addresses.length > 0 && (
+        {!pickOnly && addresses.length > 0 && (
           <div className="saved-mini-list">
             <small>{t("savedListTitle")}</small>
             {addresses.map((a) => (

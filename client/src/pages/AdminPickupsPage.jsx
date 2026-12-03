@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { adminApi } from "../api";
 import { useAutoRefresh } from "../sync";
+import MapPreviewBox from "../components/MapPreviewBox";
 
 const BADGE = {
   Pending: "text-bg-warning",
@@ -290,6 +291,18 @@ export default function AdminPickupsPage() {
                     <b>Address:</b> {selected.address?.street || selected.addressSnapshot?.street},{" "}
                     {selected.address?.city || selected.addressSnapshot?.city}
                   </div>
+                  <MapPreviewBox
+                    lat={selected.address?.lat}
+                    lng={selected.address?.lng}
+                    query={[
+                      selected.address?.street || selected.addressSnapshot?.street,
+                      selected.address?.city || selected.addressSnapshot?.city,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                    label={selected.address?.street || selected.addressSnapshot?.street}
+                    height={190}
+                  />
                   <div className="p-2.5 bg-light rounded-3">
                     <b>Waste:</b> {selected.wasteType || selected.wasteTypes?.join(", ")} (
                     {selected.actualWeightKg || selected.estimatedWeightKg} kg)

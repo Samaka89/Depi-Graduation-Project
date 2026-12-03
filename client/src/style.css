@@ -3101,3 +3101,161 @@ body {
 [data-bs-theme="dark"] .bin-summary-rows {
   color: #cbd5e1;
 }
+
+/* Map Preview & Upgraded Progress Banner */
+.gaya-map-preview {
+  border: 1px solid #d7ead9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.gaya-map-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f0fdf4;
+  border-bottom: 1px solid #d7ead9;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0d631b;
+}
+
+.gaya-map-preview-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gaya-map-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #0d631b;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gaya-map-ext:hover {
+  text-decoration: underline;
+}
+
+.pickup-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pickup-map-btn:hover {
+  border-color: #16a34a;
+  color: #0d631b;
+  background: #f0fdf4;
+}
+
+.timeline-stage-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  border: 1px solid transparent;
+}
+
+.timeline-stage-banner.tone-amber {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.timeline-stage-banner.tone-blue {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.timeline-stage-banner.tone-cyan {
+  background: #ecfeff;
+  border-color: #a5f3fc;
+  color: #155e75;
+}
+
+.timeline-stage-banner.tone-green,
+.timeline-stage-banner.tone-emerald {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.timeline-banner-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.timeline-banner-right {
+  font-weight: 700;
+  font-size: 11.5px;
+}
+
+.timeline-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+}
+
+.timeline-node.current .timeline-badge {
+  transform: scale(1.14);
+}
+
+.timeline-now-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #0d631b;
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .gaya-map-preview {
+  background: #131f2b;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-bs-theme="dark"] .gaya-map-preview-head {
+  background: #182735;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #6ee7b7;
+}
+
+[data-bs-theme="dark"] .gaya-map-ext {
+  color: #6ee7b7;
+}
+
+[data-bs-theme="dark"] .pickup-map-btn {
+  background: #1e2d3d;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+[data-bs-theme="dark"] .timeline-stage-banner {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.3);
+  color: #86efac;
+}
