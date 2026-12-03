@@ -1,8 +1,6 @@
-const CACHE = "gaya-loop-v1";
-const SHELL = ["/", "/index.html", "/favicon.svg", "/logo.jpg", "/manifest.webmanifest"];
+const CACHE = "gaya-loop-v2";
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
@@ -16,15 +14,10 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   if (request.method !== "GET" || request.url.includes("/api/")) return;
-  e.respondWith(
-    fetch(request)
-      .then((res) => {
-        if (res.ok && request.url.startsWith(self.location.origin)) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(request).then((hit) => hit || caches.match("/index.html")))
-  );
+  if (request.mode === "navigate" || request.destination === "document") {
+    e.respondWith(
+      fetch(new Request(request, { cache: "no-store" })).catch(() => caches.match("/index.html"))
+    );
+    return;
+  }
 });
