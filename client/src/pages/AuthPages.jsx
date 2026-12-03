@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import emailjs from "@emailjs/browser";
-import { Leaf, ArrowLeft, CheckCircle2, Circle, MailCheck } from "lucide-react";
+import { ArrowLeft, MailCheck } from "lucide-react";
 import { api } from "../api";
-import ThemeToggle from "../ThemeToggle";
+import { AuthBox, PasswordChecklist } from "../components/AuthShell";
 
 async function sendAuthEmail({ toEmail, toName, verifyCode, resetLink, message, customTemplate }) {
   const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
@@ -53,23 +53,18 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
-  const pwChecks = [
-    { label: "At least 8 characters", ok: form.password.length >= 8 },
-    { label: "One uppercase letter", ok: /[A-Z]/.test(form.password) },
-    { label: "One lowercase letter", ok: /[a-z]/.test(form.password) },
-    { label: "One number", ok: /[0-9]/.test(form.password) },
-  ];
-
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  function backToSignIn() {
-    setMode("login");
-    setVerifyCode("");
-    setDevCode("");
+  function switchMode(nextMode) {
+    setMode(nextMode);
     setError("");
     setMsg("");
+    if (nextMode === "login") {
+      setVerifyCode("");
+      setDevCode("");
+    }
   }
 
   async function sendVerifyEmail(data) {
@@ -169,173 +164,146 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
 
   if (mode === "verify") {
     return (
-      <div className="auth">
-        <ThemeToggle dark={dark} onToggle={toggleDark} className="floating-theme" />
-        <form key="verify-form" className="authbox" onSubmit={handleSubmit}>
-          <div className="brand">
-            <Leaf /> Gaya<span>Loop</span>
-          </div>
-          <div className="verify-head">
-            <MailCheck size={28} color="#0d631b" />
-            <h2>Verify Your Email</h2>
-          </div>
-          <p className="muted">
-            Enter the 6-digit code sent to <b>{form.email}</b>
-          </p>
-
-          <label>
-            Verification code
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="123456"
-              value={verifyCode}
-              onChange={(e) => setVerifyCode(e.target.value)}
-              required
-            />
-          </label>
-
-          {error && <p className="error">{error}</p>}
-          {msg && <p className="success">{msg}</p>}
-
-          {devCode && (
-            <div className="hint">
-              <b>Test Code (EmailJS not set):</b> <code>{devCode}</code>
-            </div>
-          )}
-
-          <button type="submit" className="primary" disabled={busy}>
-            {busy ? "Verifying..." : "Verify & Continue"}
-          </button>
-
-          <button type="button" className="secondary" disabled={busy} onClick={handleResend}>
-            Resend code
-          </button>
-
-          <button
-            key="back-to-signin-btn"
-            type="button"
-            className="auth-back-btn"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              backToSignIn();
-            }}
-          >
-            <ArrowLeft size={14} /> Back to Sign in
-          </button>
-        </form>
-      </div>
-    );
-  }
-
-  return (
-    <div className="auth">
-      <ThemeToggle dark={dark} onToggle={toggleDark} className="floating-theme" />
-      <form key="auth-form" className="authbox" onSubmit={handleSubmit}>
-        <div className="brand">
-          <Leaf /> Gaya<span>Loop</span>
+      <AuthBox dark={dark} toggleDark={toggleDark} formKey="verify-form" onSubmit={handleSubmit}>
+        <div className="verify-head">
+          <MailCheck size={28} color="#0d631b" />
+          <h2>Verify Your Email</h2>
         </div>
-        <p className="muted">Your smarter way to recycle and make an impact.</p>
-
-        <div className="tabs">
-          <button
-            type="button"
-            className={mode === "login" ? "sel" : ""}
-            onClick={() => {
-              setMode("login");
-              setError("");
-              setMsg("");
-            }}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            className={mode === "register" ? "sel" : ""}
-            onClick={() => {
-              setMode("register");
-              setError("");
-              setMsg("");
-            }}
-          >
-            Create account
-          </button>
-        </div>
-
-        {mode === "register" && (
-          <>
-            <label>
-              Full name
-              <input name="name" value={form.name} onChange={handleChange} required />
-            </label>
-            <label>
-              Phone
-              <input name="phone" value={form.phone} onChange={handleChange} />
-            </label>
-          </>
-        )}
+        <p className="muted">
+          Enter the 6-digit code sent to <b>{form.email}</b>
+        </p>
 
         <label>
-          Email
-          <input type="email" name="email" value={form.email} onChange={handleChange} required />
-        </label>
-
-        <label>
-          Password
+          Verification code
           <input
-            type="password"
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-            minLength={8}
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            placeholder="123456"
+            value={verifyCode}
+            onChange={(e) => setVerifyCode(e.target.value)}
             required
           />
         </label>
 
-        {mode === "register" && (
-          <>
-            <label>
-              Confirm password
-              <input
-                type="password"
-                name="confirmPassword"
-                value={form.confirmPassword}
-                onChange={handleChange}
-                required
-              />
-            </label>
-            <div className="req-list">
-              {pwChecks.map((c) => (
-                <div key={c.label} className={c.ok ? "req-item ok" : "req-item"}>
-                  {c.ok ? <CheckCircle2 size={14} /> : <Circle size={14} />}
-                  <span>{c.label}</span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+        {error && <p className="error">{error}</p>}
+        {msg && <p className="success">{msg}</p>}
 
-        {mode === "login" && (
-          <div className="auth-row">
-            <NavLink to="/forgot-password" className="auth-link">
-              Forgot password?
-            </NavLink>
+        {devCode && (
+          <div className="hint">
+            <b>Test Code (EmailJS not set):</b> <code>{devCode}</code>
           </div>
         )}
 
-        {error && <p className="error">{error}</p>}
-
         <button type="submit" className="primary" disabled={busy}>
-          {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+          {busy ? "Verifying..." : "Verify & Continue"}
         </button>
 
-        <NavLink to="/" className="auth-back">
-          <ArrowLeft size={14} /> Back to Home
-        </NavLink>
-      </form>
-    </div>
+        <button type="button" className="secondary" disabled={busy} onClick={handleResend}>
+          Resend code
+        </button>
+
+        <button
+          key="back-to-signin-btn"
+          type="button"
+          className="auth-back-btn"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            switchMode("login");
+          }}
+        >
+          <ArrowLeft size={14} /> Back to Sign in
+        </button>
+      </AuthBox>
+    );
+  }
+
+  return (
+    <AuthBox dark={dark} toggleDark={toggleDark} formKey="auth-form" onSubmit={handleSubmit}>
+      <p className="muted">Your smarter way to recycle and make an impact.</p>
+
+      <div className="tabs">
+        <button
+          type="button"
+          className={mode === "login" ? "sel" : ""}
+          onClick={() => switchMode("login")}
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          className={mode === "register" ? "sel" : ""}
+          onClick={() => switchMode("register")}
+        >
+          Create account
+        </button>
+      </div>
+
+      {mode === "register" && (
+        <>
+          <label>
+            Full name
+            <input name="name" value={form.name} onChange={handleChange} required />
+          </label>
+          <label>
+            Phone
+            <input name="phone" value={form.phone} onChange={handleChange} />
+          </label>
+        </>
+      )}
+
+      <label>
+        Email
+        <input type="email" name="email" value={form.email} onChange={handleChange} required />
+      </label>
+
+      <label>
+        Password
+        <input
+          type="password"
+          name="password"
+          value={form.password}
+          onChange={handleChange}
+          minLength={8}
+          required
+        />
+      </label>
+
+      {mode === "register" && (
+        <>
+          <label>
+            Confirm password
+            <input
+              type="password"
+              name="confirmPassword"
+              value={form.confirmPassword}
+              onChange={handleChange}
+              required
+            />
+          </label>
+          <PasswordChecklist password={form.password} />
+        </>
+      )}
+
+      {mode === "login" && (
+        <div className="auth-row">
+          <NavLink to="/forgot-password" className="auth-link">
+            Forgot password?
+          </NavLink>
+        </div>
+      )}
+
+      {error && <p className="error">{error}</p>}
+
+      <button type="submit" className="primary" disabled={busy}>
+        {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+      </button>
+
+      <NavLink to="/" className="auth-back">
+        <ArrowLeft size={14} /> Back to Home
+      </NavLink>
+    </AuthBox>
   );
 }
 
@@ -386,47 +354,41 @@ export function ForgotPasswordPage({ dark, toggleDark }) {
   }
 
   return (
-    <div className="auth">
-      <ThemeToggle dark={dark} onToggle={toggleDark} className="floating-theme" />
-      <form className="authbox" onSubmit={handleSubmit}>
-        <div className="brand">
-          <Leaf /> Gaya<span>Loop</span>
+    <AuthBox dark={dark} toggleDark={toggleDark} onSubmit={handleSubmit}>
+      <h2>Forgot Password</h2>
+      <p className="muted">Enter your email and we will send you a password reset link.</p>
+
+      <label>
+        Email address
+        <input
+          type="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+      </label>
+
+      {error && <p className="error">{error}</p>}
+      {msg && <p className="success">{msg}</p>}
+
+      {devResetUrl && (
+        <div className="hint">
+          <b>Test Reset Link:</b>{" "}
+          <NavLink to={new URL(devResetUrl).pathname + new URL(devResetUrl).search}>
+            Click here to reset password
+          </NavLink>
         </div>
-        <h2>Forgot Password</h2>
-        <p className="muted">Enter your email and we will send you a password reset link.</p>
+      )}
 
-        <label>
-          Email address
-          <input
-            type="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
+      <button className="primary" disabled={busy}>
+        {busy ? "Sending..." : "Send Reset Link"}
+      </button>
 
-        {error && <p className="error">{error}</p>}
-        {msg && <p className="success">{msg}</p>}
-
-        {devResetUrl && (
-          <div className="hint">
-            <b>Test Reset Link:</b>{" "}
-            <NavLink to={new URL(devResetUrl).pathname + new URL(devResetUrl).search}>
-              Click here to reset password
-            </NavLink>
-          </div>
-        )}
-
-        <button className="primary" disabled={busy}>
-          {busy ? "Sending..." : "Send Reset Link"}
-        </button>
-
-        <NavLink to="/auth" className="auth-back">
-          <ArrowLeft size={14} /> Back to Sign in
-        </NavLink>
-      </form>
-    </div>
+      <NavLink to="/auth" className="auth-back">
+        <ArrowLeft size={14} /> Back to Sign in
+      </NavLink>
+    </AuthBox>
   );
 }
 
@@ -441,13 +403,6 @@ export function ResetPasswordPage({ dark, toggleDark }) {
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-
-  const checks = [
-    { label: "At least 8 characters", ok: password.length >= 8 },
-    { label: "One uppercase letter", ok: /[A-Z]/.test(password) },
-    { label: "One lowercase letter", ok: /[a-z]/.test(password) },
-    { label: "One number", ok: /[0-9]/.test(password) },
-  ];
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -474,58 +429,45 @@ export function ResetPasswordPage({ dark, toggleDark }) {
   }
 
   return (
-    <div className="auth">
-      <ThemeToggle dark={dark} onToggle={toggleDark} className="floating-theme" />
-      <form className="authbox" onSubmit={handleSubmit}>
-        <div className="brand">
-          <Leaf /> Gaya<span>Loop</span>
-        </div>
-        <h2>Reset Password</h2>
-        <p className="muted">Create a strong new password for your account.</p>
+    <AuthBox dark={dark} toggleDark={toggleDark} onSubmit={handleSubmit}>
+      <h2>Reset Password</h2>
+      <p className="muted">Create a strong new password for your account.</p>
 
-        {!token && <p className="error">Missing reset token. Request a new link.</p>}
+      {!token && <p className="error">Missing reset token. Request a new link.</p>}
 
-        <label>
-          New password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            minLength={8}
-            required
-          />
-        </label>
+      <label>
+        New password
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          minLength={8}
+          required
+        />
+      </label>
 
-        <label>
-          Confirm new password
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-          />
-        </label>
+      <label>
+        Confirm new password
+        <input
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+        />
+      </label>
 
-        <div className="req-list">
-          {checks.map((c) => (
-            <div key={c.label} className={c.ok ? "req-item ok" : "req-item"}>
-              {c.ok ? <CheckCircle2 size={14} /> : <Circle size={14} />}
-              <span>{c.label}</span>
-            </div>
-          ))}
-        </div>
+      <PasswordChecklist password={password} />
 
-        {error && <p className="error">{error}</p>}
-        {msg && <p className="success">{msg}</p>}
+      {error && <p className="error">{error}</p>}
+      {msg && <p className="success">{msg}</p>}
 
-        <button className="primary" disabled={busy || !token}>
-          {busy ? "Updating..." : "Reset Password"}
-        </button>
+      <button className="primary" disabled={busy || !token}>
+        {busy ? "Updating..." : "Reset Password"}
+      </button>
 
-        <NavLink to="/auth" className="auth-back">
-          <ArrowLeft size={14} /> Back to Sign in
-        </NavLink>
-      </form>
-    </div>
+      <NavLink to="/auth" className="auth-back">
+        <ArrowLeft size={14} /> Back to Sign in
+      </NavLink>
+    </AuthBox>
   );
 }
