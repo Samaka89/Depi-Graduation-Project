@@ -1044,6 +1044,8 @@ function Profile({ user, setUser }) {
     name: user.name,
     email: user.email,
     phone: user.phone || "",
+    currentPassword: "",
+    newPassword: "",
   });
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
@@ -1055,10 +1057,17 @@ function Profile({ user, setUser }) {
     try {
       const res = await api("/auth/me", {
         method: "PATCH",
-        body: JSON.stringify({ name: form.name, phone: form.phone }),
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          phone: form.phone,
+          currentPassword: form.currentPassword,
+          newPassword: form.newPassword || undefined,
+        }),
       });
       setUser(res.user);
-      setMsg("Profile updated.");
+      setForm((prev) => ({ ...prev, currentPassword: "", newPassword: "" }));
+      setMsg(res.message || "Profile updated.");
     } catch (err) {
       setError(err.message);
     }
@@ -1079,13 +1088,38 @@ function Profile({ user, setUser }) {
           </label>
           <label>
             {t("email")}
-            <input disabled value={form.email} />
+            <input
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
           </label>
           <label>
             {t("phone")}
             <input
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("newPassword")}
+            <input
+              type="password"
+              minLength={8}
+              placeholder="Optional — 8+ chars (A-Z, a-z, 0-9)"
+              value={form.newPassword}
+              onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("currentPassword")}
+            <input
+              type="password"
+              required
+              placeholder="Enter current password to save"
+              value={form.currentPassword}
+              onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
             />
           </label>
           {error && <p className="error">{error}</p>}

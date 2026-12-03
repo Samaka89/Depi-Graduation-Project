@@ -378,11 +378,47 @@ router.patch(
   "/me",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const { name, phone } = req.body;
-    if (name !== undefined) req.user.name = String(name).trim();
-    if (phone !== undefined) req.user.phone = String(phone).trim();
-    await req.user.save();
-    res.json({ message: "Profile updated.", user: publicUser(req.user) });
+    const { name, email, phone, currentPassword, newPassword } = req.body;
+    if (!currentPassword) {
+      return res.status(400).json({ message: "Current password is required to update profile." });
+    }
+
+    const user = await User.findById(req.user._id).select("+passwordHash");
+    if (!user || !(await bcrypt.compare(String(currentPassword), user.passwordHash))) {
+      return res.status(401).json({ message: "Current password is incorrect." });
+    }
+
+    if (name !== undefined) {
+      const cleanName = String(name).trim();
+      if (!cleanName) return res.status(400).json({ message: "Full name cannot be empty." });
+      user.name = cleanName;
+    }
+
+    if (email !== undefined) {
+      const cleanEmail = String(email).toLowerCase().trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({ message: "Please enter a valid email address." });
+      }
+      if (cleanEmail !== user.email) {
+        const exists = await User.findOne({ email: cleanEmail, _id: { $ne: user._id } });
+        if (exists) return res.status(409).json({ message: "This email is already in use." });
+        user.email = cleanEmail;
+      }
+    }
+
+    if (phone !== undefined) user.phone = String(phone).trim();
+
+    if (newPassword) {
+      if (!isStrongPassword(String(newPassword))) {
+        return res.status(400).json({
+          message: "New password must be 8+ chars with uppercase, lowercase, and a number.",
+        });
+      }
+      user.passwordHash = await bcrypt.hash(String(newPassword), 12);
+    }
+
+    await user.save();
+    res.json({ message: "Profile updated successfully.", user: publicUser(user) });
   })
 );
 

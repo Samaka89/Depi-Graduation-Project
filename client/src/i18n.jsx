@@ -85,6 +85,8 @@ const TEXTS = {
     fullName: "Full name",
     email: "Email",
     phone: "Phone number",
+    currentPassword: "Current password (required to confirm changes)",
+    newPassword: "New password (leave blank to keep current)",
     saveChanges: "Save changes",
   },
   ar: {
@@ -171,6 +173,8 @@ const TEXTS = {
     fullName: "الاسم الكامل",
     email: "البريد الإلكتروني",
     phone: "رقم الهاتف",
+    currentPassword: "كلمة المرور الحالية (مطلوبة لتأكيد التعديل)",
+    newPassword: "كلمة مرور جديدة (اتركها فارغة بدون تغيير)",
     saveChanges: "حفظ التغييرات",
   },
 };

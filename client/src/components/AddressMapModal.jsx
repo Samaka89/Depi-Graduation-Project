@@ -89,10 +89,25 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
       zoomControl: true,
     });
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap",
-      maxZoom: 19,
-    }).addTo(map);
+    const primaryTiles = L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+      {
+        subdomains: "abcd",
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+        maxZoom: 19,
+      }
+    );
+
+    let switchedFallback = false;
+    primaryTiles.on("tileerror", () => {
+      if (switchedFallback) return;
+      switchedFallback = true;
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        { attribution: "&copy; Esri &copy; OpenStreetMap", maxZoom: 19 }
+      ).addTo(map);
+    });
+    primaryTiles.addTo(map);
 
     const marker = L.marker([initialLat, initialLng], {
       draggable: true,
@@ -114,9 +129,16 @@ export default function AddressMapModal({ open, onClose, addresses, onSaved, onD
 
     mapRef.current = map;
     markerRef.current = marker;
-    setTimeout(() => map.invalidateSize(), 120);
+
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => map.invalidateSize()) : null;
+    if (ro) ro.observe(mapContainerRef.current);
+    const t1 = setTimeout(() => map.invalidateSize(), 120);
+    const t2 = setTimeout(() => map.invalidateSize(), 350);
 
     return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      if (ro) ro.disconnect();
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
