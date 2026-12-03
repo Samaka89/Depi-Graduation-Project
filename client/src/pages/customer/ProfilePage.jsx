@@ -41,7 +41,7 @@ export default function ProfilePage({ user, setUser }) {
   return (
     <>
       <PageHead tag={t("accountSettings")} title={t("profileTitle")} desc={t("profileDesc")} />
-      <Panel title="Personal information">
+      <Panel title={t("personalInfo")}>
         <form className="form narrow" onSubmit={handleSave}>
           <label>
             {t("fullName")}

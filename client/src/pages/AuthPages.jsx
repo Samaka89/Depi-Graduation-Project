@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import emailjs from "@emailjs/browser";
-import { ArrowLeft, MailCheck } from "lucide-react";
+import { ArrowLeft, MailCheck, ShieldCheck, RefreshCw } from "lucide-react";
 import { api } from "../api";
+import { useLang } from "../i18n";
 import { AuthBox, PasswordChecklist } from "../components/AuthShell";
+import OtpInput from "../components/OtpInput";
 
 async function sendAuthEmail({ toEmail, toName, verifyCode, resetLink, message, customTemplate }) {
   const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
@@ -36,8 +38,9 @@ async function sendAuthEmail({ toEmail, toName, verifyCode, resetLink, message, 
   }
 }
 
-// ── 1) Customer Login, Register & Email OTP Verification ─────
+// ── 1) Customer Login, Register & Animated OTP Verification ─────
 export function AuthPage({ onAuth, dark, toggleDark }) {
+  const { t } = useLang();
   const [mode, setMode] = useState("login"); // login | register | verify
   const [form, setForm] = useState({
     name: "",
@@ -69,7 +72,7 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
 
   async function sendVerifyEmail(data) {
     if (data.emailSent) {
-      setMsg(`Verification code sent to ${data.email}. Check your inbox.`);
+      setMsg(t("otpSentMsg").replace("{email}", data.email));
       setDevCode("");
       return;
     }
@@ -81,10 +84,10 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
       customTemplate: import.meta.env.VITE_EMAILJS_VERIFY_TEMPLATE_ID,
     });
     if (sent) {
-      setMsg(`Verification code sent to ${data.email}. Check your inbox.`);
+      setMsg(t("otpSentMsg").replace("{email}", data.email));
       setDevCode("");
     } else {
-      setMsg("Verification code ready! Add EmailJS keys in client/.env to email this code.");
+      setMsg(t("otpReadyNoMailer"));
       setDevCode(data.verifyCode);
     }
   }
@@ -97,6 +100,10 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
 
     try {
       if (mode === "verify") {
+        if (verifyCode.length < 6) {
+          setBusy(false);
+          return setError(t("otpEnter6Digits"));
+        }
         const data = await api("/auth/verify-email", {
           method: "POST",
           body: JSON.stringify({ email: form.email, code: verifyCode }),
@@ -164,43 +171,55 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
 
   if (mode === "verify") {
     return (
-      <AuthBox dark={dark} toggleDark={toggleDark} formKey="verify-form" onSubmit={handleSubmit}>
-        <div className="verify-head">
-          <MailCheck size={28} color="#0d631b" />
-          <h2>Verify Your Email</h2>
+      <AuthBox
+        dark={dark}
+        toggleDark={toggleDark}
+        formKey="verify-form"
+        cardClass="otp-card-enter"
+        onSubmit={handleSubmit}
+      >
+        <div className="otp-hero">
+          <div className="otp-pulse-ring" />
+          <div className="otp-icon-badge">
+            <MailCheck size={28} />
+          </div>
         </div>
-        <p className="muted">
-          Enter the 6-digit code sent to <b>{form.email}</b>
-        </p>
 
-        <label>
-          Verification code
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            placeholder="123456"
-            value={verifyCode}
-            onChange={(e) => setVerifyCode(e.target.value)}
-            required
-          />
-        </label>
+        <div className="verify-head-centered">
+          <span className="otp-pill">
+            <ShieldCheck size={13} /> {t("otpSecureBadge")}
+          </span>
+          <h2>{t("verifyEmailTitle")}</h2>
+          <p className="muted">
+            {t("verifyEmailSubtitle")} <b>{form.email}</b>
+          </p>
+        </div>
+
+        <OtpInput
+          value={verifyCode}
+          onChange={(next) => {
+            setVerifyCode(next);
+            if (error) setError("");
+          }}
+          hasError={Boolean(error)}
+          disabled={busy}
+        />
 
         {error && <p className="error">{error}</p>}
         {msg && <p className="success">{msg}</p>}
 
         {devCode && (
           <div className="hint">
-            <b>Test Code (EmailJS not set):</b> <code>{devCode}</code>
+            <b>{t("testCodeLabel")}</b> <code>{devCode}</code>
           </div>
         )}
 
-        <button type="submit" className="primary" disabled={busy}>
-          {busy ? "Verifying..." : "Verify & Continue"}
+        <button type="submit" className="primary" disabled={busy || verifyCode.length < 6}>
+          {busy ? t("verifyingBtn") : t("verifyContinueBtn")}
         </button>
 
         <button type="button" className="secondary" disabled={busy} onClick={handleResend}>
-          Resend code
+          <RefreshCw size={14} className={busy ? "spin" : ""} /> {t("resendCode")}
         </button>
 
         <button
@@ -213,7 +232,7 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
             switchMode("login");
           }}
         >
-          <ArrowLeft size={14} /> Back to Sign in
+          <ArrowLeft size={14} className="rtl-flip" /> {t("backToSignIn")}
         </button>
       </AuthBox>
     );
@@ -221,7 +240,7 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
 
   return (
     <AuthBox dark={dark} toggleDark={toggleDark} formKey="auth-form" onSubmit={handleSubmit}>
-      <p className="muted">Your smarter way to recycle and make an impact.</p>
+      <p className="muted">{t("authTagline")}</p>
 
       <div className="tabs">
         <button
@@ -229,37 +248,37 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
           className={mode === "login" ? "sel" : ""}
           onClick={() => switchMode("login")}
         >
-          Sign in
+          {t("signIn")}
         </button>
         <button
           type="button"
           className={mode === "register" ? "sel" : ""}
           onClick={() => switchMode("register")}
         >
-          Create account
+          {t("createAccount")}
         </button>
       </div>
 
       {mode === "register" && (
         <>
           <label>
-            Full name
+            {t("fullName")}
             <input name="name" value={form.name} onChange={handleChange} required />
           </label>
           <label>
-            Phone
+            {t("phone")}
             <input name="phone" value={form.phone} onChange={handleChange} />
           </label>
         </>
       )}
 
       <label>
-        Email
+        {t("email")}
         <input type="email" name="email" value={form.email} onChange={handleChange} required />
       </label>
 
       <label>
-        Password
+        {t("passwordLabel")}
         <input
           type="password"
           name="password"
@@ -273,7 +292,7 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
       {mode === "register" && (
         <>
           <label>
-            Confirm password
+            {t("confirmPassword")}
             <input
               type="password"
               name="confirmPassword"
@@ -289,7 +308,7 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
       {mode === "login" && (
         <div className="auth-row">
           <NavLink to="/forgot-password" className="auth-link">
-            Forgot password?
+            {t("forgotPasswordLink")}
           </NavLink>
         </div>
       )}
@@ -297,18 +316,19 @@ export function AuthPage({ onAuth, dark, toggleDark }) {
       {error && <p className="error">{error}</p>}
 
       <button type="submit" className="primary" disabled={busy}>
-        {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+        {busy ? t("pleaseWait") : mode === "login" ? t("signIn") : t("createAccount")}
       </button>
 
       <NavLink to="/" className="auth-back">
-        <ArrowLeft size={14} /> Back to Home
+        <ArrowLeft size={14} className="rtl-flip" /> {t("backToHome")}
       </NavLink>
     </AuthBox>
   );
 }
 
-// ── 2) Forgot Password (EmailJS) ─────────────────────────
+// ── 2) Forgot Password ────────────────────────────────────
 export function ForgotPasswordPage({ dark, toggleDark }) {
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
   const [devResetUrl, setDevResetUrl] = useState("");
@@ -329,7 +349,7 @@ export function ForgotPasswordPage({ dark, toggleDark }) {
       });
 
       if (data.emailSent) {
-        setMsg(data.message || `Password reset email sent to ${data.email}. Check your inbox.`);
+        setMsg(data.message || t("resetEmailSent").replace("{email}", data.email));
         return;
       }
 
@@ -341,9 +361,9 @@ export function ForgotPasswordPage({ dark, toggleDark }) {
       });
 
       if (sent) {
-        setMsg(`Password reset email sent to ${data.email}. Check your inbox.`);
+        setMsg(t("resetEmailSent").replace("{email}", data.email));
       } else {
-        setMsg("Reset link generated! Add your EmailJS keys in client/.env to send real emails.");
+        setMsg(t("resetLinkReady"));
         setDevResetUrl(data.resetUrl);
       }
     } catch (err) {
@@ -355,11 +375,11 @@ export function ForgotPasswordPage({ dark, toggleDark }) {
 
   return (
     <AuthBox dark={dark} toggleDark={toggleDark} onSubmit={handleSubmit}>
-      <h2>Forgot Password</h2>
-      <p className="muted">Enter your email and we will send you a password reset link.</p>
+      <h2>{t("forgotPasswordTitle")}</h2>
+      <p className="muted">{t("forgotPasswordDesc")}</p>
 
       <label>
-        Email address
+        {t("email")}
         <input
           type="email"
           placeholder="you@example.com"
@@ -374,19 +394,19 @@ export function ForgotPasswordPage({ dark, toggleDark }) {
 
       {devResetUrl && (
         <div className="hint">
-          <b>Test Reset Link:</b>{" "}
+          <b>{t("testResetLink")}</b>{" "}
           <NavLink to={new URL(devResetUrl).pathname + new URL(devResetUrl).search}>
-            Click here to reset password
+            {t("clickToReset")}
           </NavLink>
         </div>
       )}
 
       <button className="primary" disabled={busy}>
-        {busy ? "Sending..." : "Send Reset Link"}
+        {busy ? t("sendingBtn") : t("sendResetLink")}
       </button>
 
       <NavLink to="/auth" className="auth-back">
-        <ArrowLeft size={14} /> Back to Sign in
+        <ArrowLeft size={14} className="rtl-flip" /> {t("backToSignIn")}
       </NavLink>
     </AuthBox>
   );
@@ -394,6 +414,7 @@ export function ForgotPasswordPage({ dark, toggleDark }) {
 
 // ── 3) Reset Password Page ───────────────────────────────
 export function ResetPasswordPage({ dark, toggleDark }) {
+  const { t } = useLang();
   const [params] = useSearchParams();
   const token = params.get("token") || "";
   const navigate = useNavigate();
@@ -410,7 +431,7 @@ export function ResetPasswordPage({ dark, toggleDark }) {
     setMsg("");
 
     if (password !== confirmPassword) {
-      return setError("Passwords do not match.");
+      return setError(t("passwordsMismatch"));
     }
 
     setBusy(true);
@@ -430,13 +451,13 @@ export function ResetPasswordPage({ dark, toggleDark }) {
 
   return (
     <AuthBox dark={dark} toggleDark={toggleDark} onSubmit={handleSubmit}>
-      <h2>Reset Password</h2>
-      <p className="muted">Create a strong new password for your account.</p>
+      <h2>{t("resetPasswordTitle")}</h2>
+      <p className="muted">{t("resetPasswordDesc")}</p>
 
-      {!token && <p className="error">Missing reset token. Request a new link.</p>}
+      {!token && <p className="error">{t("missingResetToken")}</p>}
 
       <label>
-        New password
+        {t("newPasswordLabel")}
         <input
           type="password"
           value={password}
@@ -447,7 +468,7 @@ export function ResetPasswordPage({ dark, toggleDark }) {
       </label>
 
       <label>
-        Confirm new password
+        {t("confirmNewPassword")}
         <input
           type="password"
           value={confirmPassword}
@@ -462,11 +483,11 @@ export function ResetPasswordPage({ dark, toggleDark }) {
       {msg && <p className="success">{msg}</p>}
 
       <button className="primary" disabled={busy || !token}>
-        {busy ? "Updating..." : "Reset Password"}
+        {busy ? t("updatingBtn") : t("resetPasswordBtn")}
       </button>
 
       <NavLink to="/auth" className="auth-back">
-        <ArrowLeft size={14} /> Back to Sign in
+        <ArrowLeft size={14} className="rtl-flip" /> {t("backToSignIn")}
       </NavLink>
     </AuthBox>
   );

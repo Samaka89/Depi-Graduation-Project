@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Gift } from "lucide-react";
 import { api } from "../../api";
 import { useAutoRefresh } from "../../sync";
+import { useLang } from "../../i18n";
 import { PageHead, Panel } from "../../components/CustomerUI";
 
 export default function RewardsPage() {
+  const { t } = useLang();
   const [data, setData] = useState({
     points: 0,
     totalRecycledKg: 0,
@@ -61,46 +63,42 @@ export default function RewardsPage() {
 
   const tier =
     data.points >= 1000
-      ? "Planet Hero"
+      ? t("tierHero")
       : data.points >= 500
-        ? "Green Champion"
+        ? t("tierChamp")
         : data.points >= 200
-          ? "Eco Explorer"
-          : "Seedling";
+          ? t("tierExplorer")
+          : t("tierSeedling");
 
   return (
     <>
-      <PageHead
-        tag="REWARDS & IMPACT"
-        title="Your green rewards"
-        desc="Redeem ECO points for real perks and track your environmental impact."
-      />
+      <PageHead tag={t("rewardsTag")} title={t("rewardsTitle")} desc={t("rewardsDesc")} />
 
       <div className="rewards-hero">
         <div className="points">
           <div>
             <span className="tier-pill">{tier}</span>
-            <span>AVAILABLE ECO POINTS</span>
+            <span>{t("availEcoPoints")}</span>
             <strong>{data.points}</strong>
-            <small className="points-sub">Earn more points from every completed pickup</small>
+            <small className="points-sub">{t("earnMoreSub")}</small>
           </div>
           <Gift size={54} />
         </div>
 
         <div className="panel impact-card">
-          <h2>Environmental impact</h2>
+          <h2>{t("envImpact")}</h2>
           <div className="impact-grid">
             <div>
               <strong>{data.totalRecycledKg} kg</strong>
-              <span>Recycled waste</span>
+              <span>{t("recycledWaste")}</span>
             </div>
             <div>
               <strong>{data.co2SavedKg} kg</strong>
-              <span>CO2 prevented</span>
+              <span>{t("co2Prevented")}</span>
             </div>
             <div>
               <strong>{data.completedPickups}</strong>
-              <span>Completed pickups</span>
+              <span>{t("completedPickupsLbl")}</span>
             </div>
           </div>
         </div>
@@ -109,13 +107,15 @@ export default function RewardsPage() {
       {voucherBanner && (
         <div className="voucher-banner">
           <div>
-            <b>Reward Unlocked: {voucherBanner.title}</b>
-            <p>Present this voucher code at checkout or partner stores:</p>
+            <b>
+              {t("rewardUnlocked")} {voucherBanner.title}
+            </b>
+            <p>{t("voucherHint")}</p>
           </div>
           <div className="voucher-code-box">
             <code>{voucherBanner.code}</code>
             <button type="button" className="secondary" onClick={() => copyCode(voucherBanner.code)}>
-              {copied === voucherBanner.code ? "Copied!" : "Copy"}
+              {copied === voucherBanner.code ? t("copied") : t("copy")}
             </button>
           </div>
         </div>
@@ -123,7 +123,7 @@ export default function RewardsPage() {
 
       {error && <p className="error">{error}</p>}
 
-      <h2 className="subhead">Rewards catalogue</h2>
+      <h2 className="subhead">{t("rewardsCatalog")}</h2>
       <div className="rewards">
         {data.rewards.map((x) => {
           const canRedeem = data.points >= x.points;
@@ -140,7 +140,9 @@ export default function RewardsPage() {
                 <div className="reward-cost">
                   <b>{x.points} ECO pts</b>
                   {!canRedeem && (
-                    <small className="muted">Need {x.points - data.points} more pts</small>
+                    <small className="muted">
+                      {t("needMorePts").replace("{pts}", x.points - data.points)}
+                    </small>
                   )}
                 </div>
                 {!canRedeem && (
@@ -154,7 +156,11 @@ export default function RewardsPage() {
                   disabled={!canRedeem || busyId === x.id}
                   onClick={() => handleRedeem(x)}
                 >
-                  {busyId === x.id ? "Redeeming..." : canRedeem ? "Redeem Reward" : "Locked"}
+                  {busyId === x.id
+                    ? t("redeeming")
+                    : canRedeem
+                      ? t("redeemReward")
+                      : t("locked")}
                 </button>
               </div>
             </div>
@@ -163,12 +169,12 @@ export default function RewardsPage() {
       </div>
 
       <div style={{ marginTop: "26px" }}>
-        <Panel title="Points & voucher history">
+        <Panel title={t("txHistory")}>
           {!data.transactions.length ? (
             <div className="empty">
               <Gift />
-              <b>No reward transactions yet</b>
-              <p>Complete pickups to earn ECO points or redeem rewards above.</p>
+              <b>{t("noTxYet")}</b>
+              <p>{t("noTxDesc")}</p>
             </div>
           ) : (
             <div className="tx-list">
@@ -189,9 +195,9 @@ export default function RewardsPage() {
                           type="button"
                           className="voucher-chip"
                           onClick={() => copyCode(tx.voucherCode)}
-                          title="Copy voucher code"
+                          title={t("copy")}
                         >
-                          {copied === tx.voucherCode ? "Copied!" : tx.voucherCode}
+                          {copied === tx.voucherCode ? t("copied") : tx.voucherCode}
                         </button>
                       )}
                       <span className={isEarned ? "tx-pts earned" : "tx-pts redeemed"}>

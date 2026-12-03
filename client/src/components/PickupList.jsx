@@ -13,8 +13,8 @@ export default function PickupList({ rows, renderActions }) {
     return (
       <div className="empty">
         <Package />
-        <b>No pickup requests yet</b>
-        <p>Your collection requests will appear here.</p>
+        <b>{t("noPickupsYet")}</b>
+        <p>{t("noPickupsDesc")}</p>
       </div>
     );
   }

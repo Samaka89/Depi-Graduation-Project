@@ -2,18 +2,20 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { adminApi } from "../api";
 import { useAutoRefresh } from "../sync";
+import { useLang } from "../i18n";
 
 const LINKS = [
-  { to: "/admin/dashboard", label: "Dashboard", icon: "dashboard" },
-  { to: "/admin/users", label: "Users", icon: "group" },
-  { to: "/admin/drivers", label: "Drivers", icon: "local_shipping" },
-  { to: "/admin/pickups", label: "Pickup Requests", icon: "notifications_active" },
-  { to: "/admin/bin-requests", label: "Bin Requests", icon: "delete_outline" },
-  { to: "/admin/factories", label: "Factories", icon: "factory" },
-  { to: "/admin/bins", label: "Smart Bins", icon: "recycling" },
+  { to: "/admin/dashboard", key: "adminDashboard", icon: "dashboard" },
+  { to: "/admin/users", key: "adminUsers", icon: "group" },
+  { to: "/admin/drivers", key: "adminDrivers", icon: "local_shipping" },
+  { to: "/admin/pickups", key: "adminPickups", icon: "notifications_active" },
+  { to: "/admin/bin-requests", key: "adminBinRequests", icon: "delete_outline" },
+  { to: "/admin/factories", key: "adminFactories", icon: "factory" },
+  { to: "/admin/bins", key: "adminSmartBins", icon: "recycling" },
 ];
 
 export default function AdminLayout({ user, setUser, dark, toggleDark }) {
+  const { lang, toggleLang, t } = useLang();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -70,7 +72,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
               className="text-muted text-uppercase fw-bold"
               style={{ fontSize: "10px", letterSpacing: "1px" }}
             >
-              Admin Console
+              {t("adminConsole")}
             </small>
           </div>
           <button
@@ -94,7 +96,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
               }
             >
               <span className="material-symbols-outlined fs-5">{item.icon}</span>
-              <span>{item.label}</span>
+              <span>{t(item.key)}</span>
             </NavLink>
           ))}
         </nav>
@@ -108,7 +110,8 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
             }}
             className="btn btn-light text-start d-flex align-items-center gap-2 btn-sm rounded-3"
           >
-            <span className="material-symbols-outlined fs-6 text-primary">help</span> Help Center
+            <span className="material-symbols-outlined fs-6 text-primary">help</span>{" "}
+            {t("adminHelpCenter")}
           </button>
           <button
             type="button"
@@ -118,7 +121,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
             }}
             className="btn btn-outline-danger text-start d-flex align-items-center gap-2 btn-sm rounded-3"
           >
-            <span className="material-symbols-outlined fs-6">logout</span> Logout
+            <span className="material-symbols-outlined fs-6">logout</span> {t("adminLogout")}
           </button>
         </div>
       </aside>
@@ -136,11 +139,24 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
               <span className="material-symbols-outlined fs-5">menu</span>
             </button>
             <span className="badge rounded-pill text-bg-success bg-opacity-10 text-success border border-success-subtle px-2 px-sm-3 py-2">
-              ● <span className="d-none d-sm-inline">System </span>Online
+              ● <span className="d-none d-sm-inline">{t("adminSystem")} </span>
+              {t("adminOnline")}
             </span>
           </div>
 
           <div className="d-flex align-items-center gap-2 gap-md-3 position-relative">
+            {/* Language Toggle */}
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="btn btn-light rounded-pill px-3 py-1.5 border fw-bold d-inline-flex align-items-center gap-1"
+              style={{ fontSize: "12px" }}
+              title="Switch language"
+            >
+              <span className="material-symbols-outlined fs-6">translate</span>
+              <span>{lang === "ar" ? "EN" : "عربي"}</span>
+            </button>
+
             {/* Dark Mode Toggle */}
             <button
               type="button"
@@ -168,26 +184,32 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
 
             {bellOpen && (
               <div
-                className="card shadow-lg border-0 rounded-4 position-absolute end-0 top-100 mt-2 z-3"
+                className="card shadow-lg border-0 rounded-4 position-absolute end-0 top-100 mt-2 z-3 admin-notif-card"
                 style={{ width: "min(310px, calc(100vw - 24px))" }}
               >
                 <div className="card-header d-flex justify-content-between align-items-center py-2.5 border-bottom">
-                  <strong className="small">Notifications</strong>
+                  <strong className="small">{t("notifications")}</strong>
                   <button
                     type="button"
                     onClick={handleMarkAllRead}
                     className="btn btn-link btn-sm p-0 text-primary text-decoration-none fw-semibold"
                   >
-                    Mark all read
+                    {t("markAllRead")}
                   </button>
                 </div>
                 <ul className="list-group list-group-flush" style={{ maxHeight: "240px", overflowY: "auto" }}>
-                  {notifications.map((n) => (
-                    <li key={n._id} className="list-group-item small py-2.5">
-                      <div className="fw-bold text-dark">{n.title}</div>
-                      <div className="text-muted">{n.message}</div>
+                  {notifications.length === 0 ? (
+                    <li className="list-group-item small text-muted py-3 text-center">
+                      {t("noNotifications")}
                     </li>
-                  ))}
+                  ) : (
+                    notifications.map((n) => (
+                      <li key={n._id} className="list-group-item small py-2.5">
+                        <div className="fw-bold text-dark">{n.title}</div>
+                        <div className="text-muted">{n.message}</div>
+                      </li>
+                    ))
+                  )}
                 </ul>
               </div>
             )}
@@ -196,7 +218,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
               <div className="text-end d-none d-sm-block lh-sm">
                 <div className="fw-bold small">{user?.name}</div>
                 <small className="text-muted" style={{ fontSize: "11px" }}>
-                  Administrator
+                  {t("adminRole")}
                 </small>
               </div>
               <span
@@ -220,15 +242,17 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
           <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
             <div className="modal-content rounded-4 border-0 shadow">
               <div className="modal-header border-0 pb-0">
-                <h5 className="modal-title fw-bold text-primary">Gaya Loop Help Center</h5>
+                <h5 className="modal-title fw-bold text-primary">
+                  Gaya Loop {t("adminHelpCenter")}
+                </h5>
                 <button type="button" className="btn-close" onClick={() => setHelpOpen(false)} />
               </div>
               <div className="modal-body small text-muted d-grid gap-2">
                 <div className="p-3 bg-light rounded-3">
-                  <b>1. Assign Drivers:</b> Select an active driver &amp; factory for pending pickups.
+                  <b>{t("adminHelpTip1Title")}</b> {t("adminHelpTip1Desc")}
                 </div>
                 <div className="p-3 bg-light rounded-3">
-                  <b>2. Award Points:</b> Complete pickup with actual weight first, then award ECO points.
+                  <b>{t("adminHelpTip2Title")}</b> {t("adminHelpTip2Desc")}
                 </div>
               </div>
               <div className="modal-footer border-0 pt-0">
@@ -237,7 +261,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
                   className="btn btn-primary btn-sm px-4 rounded-3"
                   onClick={() => setHelpOpen(false)}
                 >
-                  Got it
+                  {t("adminGotIt")}
                 </button>
               </div>
             </div>

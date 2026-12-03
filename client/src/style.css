@@ -3259,3 +3259,689 @@ body {
   border-color: rgba(74, 222, 128, 0.3);
   color: #86efac;
 }
+
+
+/* ============================================================================
+ * VISUAL DESIGN SYSTEM UPGRADE, ANIMATED OTP, DARK MODE & FULL RTL POLISH
+ * ========================================================================== */
+
+:root {
+  --gaya-emerald: #0d631b;
+  --gaya-emerald-bright: #16a34a;
+  --gaya-accent: #22c55e;
+  --gaya-surface: #ffffff;
+  --gaya-canvas: #f3f7f4;
+  --gaya-border: #dce8de;
+  --gaya-shadow: 0 10px 30px rgba(13, 99, 27, 0.06);
+  --gaya-shadow-hover: 0 16px 36px rgba(13, 99, 27, 0.12);
+}
+
+body {
+  font-family: "Inter", "Plus Jakarta Sans", Arial, sans-serif;
+  background: var(--gaya-canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+[dir="rtl"] body {
+  font-family: "Cairo", "Inter", Arial, sans-serif;
+}
+
+/* Smooth universal transitions for buttons, cards & inputs */
+button,
+.primary,
+.secondary,
+.panel,
+.stats > div,
+.pickup-card,
+.reward-card,
+.home-card,
+.authbox,
+input,
+select,
+textarea {
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* Floating Auth / Portal Controls (Language + Theme) */
+.floating-controls {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[dir="rtl"] .floating-controls {
+  right: auto;
+  left: 16px;
+}
+
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* Elevated Interactive Buttons */
+.primary {
+  background: linear-gradient(135deg, #107b24 0%, #0a5116 100%);
+  box-shadow: 0 6px 16px rgba(13, 99, 27, 0.22);
+  border-radius: 10px;
+}
+
+.primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #148b2a 0%, #0d631b 100%);
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 24px rgba(13, 99, 27, 0.3);
+}
+
+.primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.secondary {
+  border: 1px solid #d5e4d7;
+  background: #eff7f0;
+  color: #174921;
+  border-radius: 10px;
+}
+
+.secondary:hover:not(:disabled) {
+  background: #e1f0e3;
+  border-color: #9ec8a5;
+  transform: translateY(-1px);
+}
+
+.secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.lang-toggle:focus-visible,
+.theme-btn:focus-visible,
+button:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid #d6e4d9;
+  background: #ffffff;
+  color: #164e24;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.lang-toggle:hover {
+  background: #eaf5ec;
+  border-color: #16a34a;
+  color: #0d631b;
+  transform: translateY(-1px);
+}
+
+.theme-btn:hover {
+  transform: translateY(-1px);
+}
+
+/* Action pills inside Pickup & Bin lists */
+.btn-resched,
+.btn-cancel {
+  border-radius: 9px;
+  font-weight: 700;
+  padding: 5px 11px;
+}
+
+.btn-resched:hover,
+.btn-cancel:hover {
+  transform: translateY(-1px);
+}
+
+/* Home Hero & Glass Navbar Polish */
+.home-nav {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(34, 197, 94, 0.14), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(255, 111, 0, 0.08), transparent 36%),
+    linear-gradient(135deg, #f6fbf7 0%, #ffffff 55%, #eef7f0 100%);
+}
+
+.home-scorecard,
+.home-card:not(.featured) {
+  box-shadow: var(--gaya-shadow);
+}
+
+.home-card:hover,
+.panel:hover,
+.stats > div:hover {
+  box-shadow: var(--gaya-shadow-hover);
+}
+
+.home-bar > div {
+  position: relative;
+  overflow: hidden;
+}
+
+.home-bar > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: barShimmer 2.6s infinite;
+}
+
+@keyframes barShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Customer Shell Glass Header & Card Elevation */
+.gaya-app header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.panel,
+.stats > div,
+.pickup-card {
+  border-radius: 16px;
+}
+
+.rewards-hero .points {
+  background: linear-gradient(135deg, #0d631b 0%, #15803d 55%, #065f46 100%);
+  box-shadow: 0 14px 32px rgba(13, 99, 27, 0.25);
+}
+
+/* ── Sleek Animated Auth & 6-Digit OTP Verification ──────────────────────── */
+.auth {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(34, 197, 94, 0.14), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.1), transparent 40%),
+    linear-gradient(135deg, #eef6f0 0%, #f8fbf9 55%, #e7f4ea 100%);
+}
+
+.authbox {
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+  animation: otpCardEnter 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.otp-card-enter {
+  text-align: center;
+}
+
+@keyframes otpCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.otp-hero {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  margin: 4px auto 12px;
+  display: grid;
+  place-items: center;
+}
+
+.otp-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(34, 197, 94, 0.45);
+  animation: otpPulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@keyframes otpPulseRing {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.9;
+  }
+  75%,
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.otp-icon-badge {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #0d631b;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 24px rgba(13, 99, 27, 0.16);
+}
+
+.verify-head-centered {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  margin-bottom: 18px;
+}
+
+.verify-head-centered h2 {
+  margin: 4px 0 0;
+}
+
+.otp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.otp-wrapper {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0 14px;
+}
+
+.otp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.otp-grid.shake {
+  animation: otpShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes otpShake {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-6px);
+  }
+  40%,
+  60% {
+    transform: translateX(6px);
+  }
+}
+
+.otp-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  opacity: 0;
+  animation: otpSlotIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes otpSlotIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.otp-slot input {
+  width: 100%;
+  height: 54px;
+  padding: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0;
+  border-radius: 14px;
+  border: 2px solid #d7e5da;
+  background: #f8fbf9;
+  color: #0d631b;
+  caret-color: #16a34a;
+}
+
+.otp-slot input:focus {
+  outline: none;
+  border-color: #16a34a;
+  background: #ffffff;
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.22);
+}
+
+.otp-slot.filled input {
+  border-color: #16a34a;
+  background: #f0fdf4;
+  animation: otpPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes otpPop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.otp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d7e5da;
+  transition: all 0.2s ease;
+}
+
+.otp-slot.filled .otp-dot {
+  width: 16px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #16a34a, #22c55e);
+}
+
+.otp-progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #e2ece4;
+  overflow: hidden;
+}
+
+.otp-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #16a34a 0%, #4ade80 100%);
+  transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spin {
+  animation: gayaSpin 0.9s linear infinite;
+}
+
+@keyframes gayaSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Comprehensive Dark Mode Contrast Polish ────────────────────────────── */
+[data-bs-theme="dark"] .lang-toggle {
+  background: #1a2838;
+  border-color: #2f4358;
+  color: #86efac;
+}
+
+[data-bs-theme="dark"] .lang-toggle:hover {
+  background: #233548;
+  border-color: #4ade80;
+  color: #bbf7d0;
+}
+
+[data-bs-theme="dark"] .primary {
+  background: linear-gradient(135deg, #16a34a 0%, #0d7420 100%);
+  box-shadow: 0 6px 20px rgba(34, 197, 94, 0.28);
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+  box-shadow: 0 10px 26px rgba(34, 197, 94, 0.36);
+}
+
+[data-bs-theme="dark"] .secondary {
+  background: #1c2a3a;
+  border-color: #32465c;
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .secondary:hover:not(:disabled) {
+  background: #25364a;
+  border-color: #4ade80;
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .gaya-app header {
+  background: rgba(20, 30, 42, 0.9);
+  border-color: #263547;
+}
+
+[data-bs-theme="dark"] .home-nav {
+  background: rgba(17, 26, 36, 0.9);
+}
+
+[data-bs-theme="dark"] .home-hero {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(34, 197, 94, 0.16), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(255, 111, 0, 0.09), transparent 36%),
+    linear-gradient(135deg, #0b141e 0%, #13202e 60%, #172738 100%);
+}
+
+[data-bs-theme="dark"] .auth {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(34, 197, 94, 0.14), transparent 42%),
+    radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.1), transparent 42%),
+    linear-gradient(135deg, #0b141e 0%, #121e2b 55%, #172536 100%);
+}
+
+[data-bs-theme="dark"] .authbox {
+  background: #152231;
+  border-color: #293b4f;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+[data-bs-theme="dark"] .otp-icon-badge {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.25) 0%, rgba(16, 185, 129, 0.15) 100%);
+  color: #4ade80;
+  box-shadow: 0 10px 26px rgba(34, 197, 94, 0.18);
+}
+
+[data-bs-theme="dark"] .otp-pill {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #86efac;
+}
+
+[data-bs-theme="dark"] .otp-slot input {
+  background: #0d1722;
+  border-color: #2b3f54;
+  color: #4ade80;
+}
+
+[data-bs-theme="dark"] .otp-slot input:focus {
+  border-color: #4ade80;
+  background: #112030;
+  box-shadow: 0 8px 22px rgba(74, 222, 128, 0.24);
+}
+
+[data-bs-theme="dark"] .otp-slot.filled input {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+[data-bs-theme="dark"] .otp-dot,
+[data-bs-theme="dark"] .otp-progress-track {
+  background: #253649;
+}
+
+[data-bs-theme="dark"] .pickup-card {
+  background: #142130;
+  border-color: #27394d;
+}
+
+[data-bs-theme="dark"] .pickup-code,
+[data-bs-theme="dark"] .stats b,
+[data-bs-theme="dark"] .reward-card h3 {
+  color: #f1f5f9;
+}
+
+[data-bs-theme="dark"] .pickup-waste-pill {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+}
+
+[data-bs-theme="dark"] .pickup-date-chip {
+  background: #1e2d3f;
+  color: #cbd5e1;
+}
+
+[data-bs-theme="dark"] .btn-resched {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+}
+
+[data-bs-theme="dark"] .btn-cancel {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+[data-bs-theme="dark"] .reschedule-box input,
+[data-bs-theme="dark"] .reschedule-box select {
+  background: #0d1722;
+  border-color: #2c4054;
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .timeline-label {
+  color: #94a3b8;
+}
+
+[data-bs-theme="dark"] .notif-dropdown,
+[data-bs-theme="dark"] .gaya-modal {
+  background: #152231;
+  border-color: #2a3c50;
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .notif-item {
+  border-color: #243547;
+}
+
+[data-bs-theme="dark"] .notif-item.unread {
+  background: rgba(34, 197, 94, 0.1);
+}
+
+[data-bs-theme="dark"] .notif-title {
+  color: #f1f5f9;
+}
+
+[data-bs-theme="dark"] .status.pending {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+[data-bs-theme="dark"] .status.confirmed,
+[data-bs-theme="dark"] .status.assigned {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+[data-bs-theme="dark"] .status.in-progress {
+  background: rgba(14, 165, 233, 0.2);
+  color: #67e8f9;
+}
+
+[data-bs-theme="dark"] .status.completed,
+[data-bs-theme="dark"] .status.awarded,
+[data-bs-theme="dark"] .status.approved,
+[data-bs-theme="dark"] .status.delivered {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+[data-bs-theme="dark"] .status.cancelled {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+[data-bs-theme="dark"] .leaflet-popup-content-wrapper,
+[data-bs-theme="dark"] .leaflet-popup-tip {
+  background: #162332;
+  color: #e2e8f0;
+}
+
+/* ── Desktop & Mobile Full RTL Corrections ──────────────────────────────── */
+[dir="rtl"] .gaya-app .side {
+  inset: 0 0 0 auto;
+  border-right: 0;
+  border-left: 1px solid #e7eee8;
+}
+
+[dir="rtl"] .gaya-app .nav {
+  text-align: right;
+}
+
+[dir="rtl"] .gaya-app main {
+  margin-left: 0;
+  margin-right: 258px;
+}
+
+[dir="rtl"] .gaya-app table {
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  [dir="rtl"] .gaya-app main {
+    margin-right: 0;
+  }
+
+  [dir="rtl"] .gaya-app .side {
+    left: auto;
+    right: 0;
+    transform: translateX(100%);
+  }
+
+  [dir="rtl"] .gaya-app .side.show {
+    transform: translateX(0);
+  }
+}
+
+[data-bs-theme="dark"][dir="rtl"] .gaya-app .side,
+[dir="rtl"][data-bs-theme="dark"] .gaya-app .side {
+  border-left-color: #2a3647;
+}

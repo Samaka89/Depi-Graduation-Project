@@ -17,7 +17,7 @@ const STATUS_OPTIONS = [
 ];
 
 export default function HistoryPage() {
-  const { t } = useLang();
+  const { t, tStatus } = useLang();
   const [rows, setRows] = useState([]);
   const [filter, setFilter] = useState("All");
   const [editing, setEditing] = useState(null);
@@ -72,7 +72,9 @@ export default function HistoryPage() {
         <div className="filter">
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
             {STATUS_OPTIONS.map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {tStatus(s)}
+              </option>
             ))}
           </select>
         </div>
@@ -95,9 +97,9 @@ export default function HistoryPage() {
               value={editing.pickupTime}
               onChange={(e) => setEditing({ ...editing, pickupTime: e.target.value })}
             >
-              <option>Morning</option>
-              <option>Afternoon</option>
-              <option>Evening</option>
+              <option value="Morning">{t("slotMorning")}</option>
+              <option value="Afternoon">{t("slotAfternoon")}</option>
+              <option value="Evening">{t("slotEvening")}</option>
             </select>
             <button type="submit" className="primary">
               {t("save")}
@@ -111,7 +113,7 @@ export default function HistoryPage() {
         {!list.length ? (
           <div className="empty">
             <History />
-            <b>No requests found</b>
+            <b>{t("noRequestsFound")}</b>
           </div>
         ) : (
           <PickupList

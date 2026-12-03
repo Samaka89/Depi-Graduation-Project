@@ -227,9 +227,9 @@ export default function BinRequestsPage() {
                 value={form.deliveryTime}
                 onChange={(e) => setForm({ ...form, deliveryTime: e.target.value })}
               >
-                <option>Morning</option>
-                <option>Afternoon</option>
-                <option>Evening</option>
+                <option value="Morning">{t("slotMorning")}</option>
+                <option value="Afternoon">{t("slotAfternoon")}</option>
+                <option value="Evening">{t("slotEvening")}</option>
               </select>
             </label>
           </div>
@@ -255,7 +255,7 @@ export default function BinRequestsPage() {
         {!rows.length ? (
           <div className="empty">
             <Package />
-            <b>No bin requests yet</b>
+            <b>{t("noBinRequests")}</b>
           </div>
         ) : (
           rows.map((x) => (

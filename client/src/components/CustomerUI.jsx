@@ -1,3 +1,5 @@
+import { useLang } from "../i18n";
+
 export function PageHead({ tag, title, desc, action }) {
   return (
     <div className="head">
@@ -21,5 +23,10 @@ export function Panel({ title, children }) {
 }
 
 export function StatusBadge({ status }) {
-  return <span className={"status " + status.toLowerCase().replaceAll(" ", "-")}>{status}</span>;
+  const { tStatus } = useLang();
+  return (
+    <span className={"status " + status.toLowerCase().replaceAll(" ", "-")}>
+      {tStatus(status)}
+    </span>
+  );
 }

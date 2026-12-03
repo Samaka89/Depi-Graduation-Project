@@ -163,9 +163,9 @@ export default function SchedulePickupPage() {
                 value={form.pickupTime}
                 onChange={(e) => setForm({ ...form, pickupTime: e.target.value })}
               >
-                <option>Morning</option>
-                <option>Afternoon</option>
-                <option>Evening</option>
+                <option value="Morning">{t("slotMorning")}</option>
+                <option value="Afternoon">{t("slotAfternoon")}</option>
+                <option value="Evening">{t("slotEvening")}</option>
               </select>
             </label>
           </div>

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { adminApi } from "../api";
+import { useLang } from "../i18n";
 import ThemeToggle from "../ThemeToggle";
 
 export default function AdminLoginPage({ user, setUser, dark, toggleDark }) {
+  const { lang, toggleLang, t } = useLang();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +32,16 @@ export default function AdminLoginPage({ user, setUser, dark, toggleDark }) {
 
   return (
     <div className="admin-root admin-login-bg min-vh-100 d-flex align-items-center justify-content-center p-3 position-relative">
-      <div className="position-fixed top-0 end-0 p-3">
+      <div className="floating-controls">
+        <button
+          type="button"
+          className="lang-toggle"
+          onClick={toggleLang}
+          title="Switch language"
+        >
+          <span className="material-symbols-outlined fs-6">translate</span>{" "}
+          {lang === "ar" ? "EN" : "عربي"}
+        </button>
         <ThemeToggle dark={dark} onToggle={toggleDark} />
       </div>
 
@@ -39,15 +50,15 @@ export default function AdminLoginPage({ user, setUser, dark, toggleDark }) {
           <span className="kpi-icon mx-auto mb-2" style={{ width: "52px", height: "52px" }}>
             <span className="material-symbols-outlined fs-2">admin_panel_settings</span>
           </span>
-          <h3 className="fw-bold text-primary mb-1">Admin Portal</h3>
-          <p className="text-muted small mb-0">Authorized administrators only</p>
+          <h3 className="fw-bold text-primary mb-1">{t("adminPortal")}</h3>
+          <p className="text-muted small mb-0">{t("adminAuthOnly")}</p>
         </div>
 
         {error && <div className="alert alert-danger py-2 small rounded-3">{error}</div>}
 
         <form onSubmit={handleSubmit} className="d-grid gap-3">
           <div>
-            <label className="form-label small fw-semibold text-muted">Admin Email</label>
+            <label className="form-label small fw-semibold text-muted">{t("adminEmailLabel")}</label>
             <input
               type="email"
               placeholder="admin@example.com"
@@ -58,10 +69,10 @@ export default function AdminLoginPage({ user, setUser, dark, toggleDark }) {
             />
           </div>
           <div>
-            <label className="form-label small fw-semibold text-muted">Password</label>
+            <label className="form-label small fw-semibold text-muted">{t("passwordLabel")}</label>
             <input
               type="password"
-              placeholder="Enter admin password"
+              placeholder="••••••••"
               className="form-control rounded-3"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -73,7 +84,7 @@ export default function AdminLoginPage({ user, setUser, dark, toggleDark }) {
             disabled={loading}
             className="btn btn-primary fw-semibold py-2 rounded-3 mt-1"
           >
-            {loading ? "Verifying..." : "Enter Admin Console"}
+            {loading ? t("adminVerifying") : t("adminEnterBtn")}
           </button>
         </form>
       </div>

@@ -1,19 +1,25 @@
-import { Leaf, CheckCircle2, Circle } from "lucide-react";
+import { Leaf, CheckCircle2, Circle, Languages } from "lucide-react";
 import ThemeToggle from "../ThemeToggle";
+import { useLang } from "../i18n";
 
-const PASSWORD_RULES = [
-  { label: "At least 8 characters", test: (v) => v.length >= 8 },
-  { label: "One uppercase letter", test: (v) => /[A-Z]/.test(v) },
-  { label: "One lowercase letter", test: (v) => /[a-z]/.test(v) },
-  { label: "One number", test: (v) => /[0-9]/.test(v) },
-];
+/** Shared outer layout, floating language/theme controls, and brand header for auth screens. */
+export function AuthBox({ dark, toggleDark, formKey, onSubmit, cardClass = "", children }) {
+  const { lang, toggleLang } = useLang();
 
-/** Shared outer layout + brand header for customer auth screens. */
-export function AuthBox({ dark, toggleDark, formKey, onSubmit, children }) {
   return (
     <div className="auth">
-      <ThemeToggle dark={dark} onToggle={toggleDark} className="floating-theme" />
-      <form key={formKey} className="authbox" onSubmit={onSubmit}>
+      <div className="floating-controls">
+        <button
+          type="button"
+          className="lang-toggle"
+          onClick={toggleLang}
+          title="Switch language"
+        >
+          <Languages size={15} /> {lang === "ar" ? "EN" : "عربي"}
+        </button>
+        <ThemeToggle dark={dark} onToggle={toggleDark} />
+      </div>
+      <form key={formKey} className={`authbox ${cardClass}`} onSubmit={onSubmit}>
         <div className="brand">
           <Leaf /> Gaya<span>Loop</span>
         </div>
@@ -25,9 +31,17 @@ export function AuthBox({ dark, toggleDark, formKey, onSubmit, children }) {
 
 /** Live password strength requirements checklist. */
 export function PasswordChecklist({ password = "" }) {
+  const { t } = useLang();
+  const rules = [
+    { label: t("pwRule8"), test: (v) => v.length >= 8 },
+    { label: t("pwRuleUpper"), test: (v) => /[A-Z]/.test(v) },
+    { label: t("pwRuleLower"), test: (v) => /[a-z]/.test(v) },
+    { label: t("pwRuleDigit"), test: (v) => /[0-9]/.test(v) },
+  ];
+
   return (
     <div className="req-list">
-      {PASSWORD_RULES.map(({ label, test }) => {
+      {rules.map(({ label, test }) => {
         const ok = test(password);
         return (
           <div key={label} className={ok ? "req-item ok" : "req-item"}>

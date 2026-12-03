@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import ThemeToggle from "../ThemeToggle";
+import { useLang } from "../i18n";
 import {
   Leaf,
   ArrowRight,
@@ -19,61 +20,39 @@ import {
   MapPin,
   Menu,
   X,
+  Languages,
 } from "lucide-react";
 
-const STATS = [
-  { num: "1.2M+", label: "Tons Recycled" },
-  { num: "45K+", label: "Active Users" },
-  { num: "98%", label: "Sorting Accuracy" },
-  { num: "250+", label: "City Partners" },
-];
-
-const STEPS = [
-  {
-    icon: Package,
-    title: "1. Smart Bin Request",
-    desc: "Choose recycling bins tailored to your waste categories and request delivery in seconds.",
-  },
-  {
-    icon: Truck,
-    title: "2. Scheduled Pickup",
-    desc: "Pick your saved address, waste type, and preferred time window for doorstep collection.",
-  },
-  {
-    icon: Award,
-    title: "3. Earn Eco Points",
-    desc: "Every completed pickup rewards you with Eco Points redeemable in your rewards catalog.",
-  },
-];
-
-const CATEGORIES = [
-  { icon: Package, title: "Paper & Cardboard", desc: "Cartons, newspapers, and clean office paper baling." },
-  { icon: Recycle, title: "Plastics", desc: "PET bottles, HDPE containers, and clean plastic sorting." },
-  { icon: ShieldCheck, title: "Metals", desc: "Aluminum cans, steel, and scrap metal recovery." },
-  { icon: Cpu, title: "Electronics & Glass", desc: "Safe disposal for e-waste, batteries, and glass." },
-];
-
-const FAQS = [
-  {
-    q: "How fast can I get recycling bins delivered?",
-    a: "Once your bin request is approved by the team, delivery is scheduled to your saved address within 48 hours.",
-  },
-  {
-    q: "How do I earn Eco Points?",
-    a: "Every pickup request you schedule earns Eco Points automatically as soon as collection is marked Completed.",
-  },
-  {
-    q: "Can I cancel or reschedule a pickup?",
-    a: "Yes! Any pickup in Pending or Confirmed status can be cancelled anytime from your Pickup History page.",
-  },
-  {
-    q: "How do I track my requests?",
-    a: "Your personal dashboard shows live status updates for every pickup and bin delivery request.",
-  },
-];
-
 export default function HomePage({ user, dark, toggleDark }) {
+  const { lang, toggleLang, t } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const stats = [
+    { num: "1.2M+", label: t("statTons") },
+    { num: "45K+", label: t("statUsers") },
+    { num: "98%", label: t("statAccuracy") },
+    { num: "250+", label: t("statPartners") },
+  ];
+
+  const steps = [
+    { icon: Package, title: t("step1Title"), desc: t("step1Desc") },
+    { icon: Truck, title: t("step2Title"), desc: t("step2Desc") },
+    { icon: Award, title: t("step3Title"), desc: t("step3Desc") },
+  ];
+
+  const categories = [
+    { icon: Package, title: t("cat1Title"), desc: t("cat1Desc") },
+    { icon: Recycle, title: t("cat2Title"), desc: t("cat2Desc") },
+    { icon: ShieldCheck, title: t("cat3Title"), desc: t("cat3Desc") },
+    { icon: Cpu, title: t("cat4Title"), desc: t("cat4Desc") },
+  ];
+
+  const faqs = [
+    { q: t("faq1Q"), a: t("faq1A") },
+    { q: t("faq2Q"), a: t("faq2A") },
+    { q: t("faq3Q"), a: t("faq3A") },
+    { q: t("faq4Q"), a: t("faq4A") },
+  ];
 
   return (
     <div className="home-wrap">
@@ -88,30 +67,46 @@ export default function HomePage({ user, dark, toggleDark }) {
           </NavLink>
 
           <nav className={`home-links ${menuOpen ? "open" : ""}`}>
-            <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How It Works</a>
-            <a href="#benefits" onClick={() => setMenuOpen(false)}>Benefits</a>
-            <a href="#categories" onClick={() => setMenuOpen(false)}>Categories</a>
-            <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
+            <a href="#how-it-works" onClick={() => setMenuOpen(false)}>
+              {t("navHow")}
+            </a>
+            <a href="#benefits" onClick={() => setMenuOpen(false)}>
+              {t("navBenefits")}
+            </a>
+            <a href="#categories" onClick={() => setMenuOpen(false)}>
+              {t("navCategories")}
+            </a>
+            <a href="#faq" onClick={() => setMenuOpen(false)}>
+              {t("navFaq")}
+            </a>
             {!user && (
               <NavLink to="/auth" className="home-nav-mobile-auth" onClick={() => setMenuOpen(false)}>
-                Sign In / Get Started
+                {t("signIn")} / {t("navGetStarted")}
               </NavLink>
             )}
           </nav>
 
           <div className="home-actions">
+            <button
+              type="button"
+              className="lang-toggle"
+              onClick={toggleLang}
+              title="Switch language"
+            >
+              <Languages size={15} /> {lang === "ar" ? "EN" : "عربي"}
+            </button>
             <ThemeToggle dark={dark} onToggle={toggleDark} />
             {user ? (
               <NavLink to="/" className="primary home-cta-compact">
-                Dashboard <ArrowRight size={16} />
+                {t("navDashboard")} <ArrowRight size={16} className="rtl-flip" />
               </NavLink>
             ) : (
               <>
                 <NavLink to="/auth" className="secondary home-signin-btn">
-                  Sign In
+                  {t("signIn")}
                 </NavLink>
                 <NavLink to="/auth" className="primary home-cta-compact">
-                  Get Started <ArrowRight size={16} />
+                  {t("navGetStarted")} <ArrowRight size={16} className="rtl-flip" />
                 </NavLink>
               </>
             )}
@@ -131,32 +126,29 @@ export default function HomePage({ user, dark, toggleDark }) {
       <section className="home-hero">
         <div className="home-container home-hero-grid">
           <div className="home-hero-text">
-            <span className="home-pill">Smart Recycling Logistics</span>
+            <span className="home-pill">{t("heroPill")}</span>
             <h1>
-              Transforming Waste into <span>Clean Impact</span>
+              {t("heroTitlePrefix")} <span>{t("heroTitleAccent")}</span>
             </h1>
-            <p className="muted">
-              Schedule doorstep pickups, request smart recycling bins, and track your environmental
-              points in one clean platform.
-            </p>
+            <p className="muted">{t("heroDesc")}</p>
             <div className="home-hero-btns">
               <NavLink to={user ? "/bin-requests" : "/auth"} className="primary">
-                Request Bin <ArrowRight size={16} />
+                {t("heroReqBin")} <ArrowRight size={16} className="rtl-flip" />
               </NavLink>
               <NavLink to={user ? "/schedule" : "/auth"} className="secondary">
-                <CalendarPlus size={16} /> Schedule Pickup
+                <CalendarPlus size={16} /> {t("heroSchedPickup")}
               </NavLink>
             </div>
           </div>
 
           <div className="home-scorecard">
             <div className="home-score-top">
-              <b>Live Green Scorecard</b>
-              <span>A+ Impact</span>
+              <b>{t("scoreTitle")}</b>
+              <span>{t("scoreBadge")}</span>
             </div>
             <div className="home-bar-row">
               <div>
-                <span>Carbon Reduction</span>
+                <span>{t("scoreCarbon")}</span>
                 <b>85%</b>
               </div>
               <div className="home-bar">
@@ -165,7 +157,7 @@ export default function HomePage({ user, dark, toggleDark }) {
             </div>
             <div className="home-bar-row">
               <div>
-                <span>Circular Recovery</span>
+                <span>{t("scoreCircular")}</span>
                 <b>92%</b>
               </div>
               <div className="home-bar orange">
@@ -175,11 +167,11 @@ export default function HomePage({ user, dark, toggleDark }) {
             <div className="home-score-mini">
               <div>
                 <strong>24.5k</strong>
-                <small>CO2 Saved (kg)</small>
+                <small>{t("scoreCo2")}</small>
               </div>
               <div>
                 <strong>$12k</strong>
-                <small>Eco Rewards</small>
+                <small>{t("scoreRewards")}</small>
               </div>
             </div>
           </div>
@@ -189,7 +181,7 @@ export default function HomePage({ user, dark, toggleDark }) {
       {/* Stats */}
       <section className="home-stats-band">
         <div className="home-container home-stats-grid">
-          {STATS.map((s) => (
+          {stats.map((s) => (
             <div key={s.label}>
               <strong>{s.num}</strong>
               <span>{s.label}</span>
@@ -202,12 +194,12 @@ export default function HomePage({ user, dark, toggleDark }) {
       <section className="home-section" id="how-it-works">
         <div className="home-container">
           <div className="home-sec-head">
-            <span className="home-pill">Process</span>
-            <h2>Simple, Transparent, Impactful</h2>
-            <p className="muted">Three quick steps to turn everyday recyclables into rewards.</p>
+            <span className="home-pill">{t("procPill")}</span>
+            <h2>{t("procTitle")}</h2>
+            <p className="muted">{t("procDesc")}</p>
           </div>
           <div className="home-grid-3">
-            {STEPS.map((step) => {
+            {steps.map((step) => {
               const Icon = step.icon;
               return (
                 <div key={step.title} className="panel home-card">
@@ -227,24 +219,24 @@ export default function HomePage({ user, dark, toggleDark }) {
       <section className="home-section alt" id="benefits">
         <div className="home-container">
           <div className="home-sec-head">
-            <span className="home-pill">Benefits</span>
-            <h2>Why Gaya Loop?</h2>
+            <span className="home-pill">{t("benPill")}</span>
+            <h2>{t("benTitle")}</h2>
           </div>
           <div className="home-grid-3">
             <div className="panel home-card featured">
               <Recycle size={30} />
-              <h3>Zero-Friction Recycling</h3>
-              <p>Book pickups in under a minute from your saved home or work addresses.</p>
+              <h3>{t("ben1Title")}</h3>
+              <p>{t("ben1Desc")}</p>
             </div>
             <div className="panel home-card">
               <BarChart3 size={28} className="home-benefit-icon" />
-              <h3>Real-Time Tracking</h3>
-              <p className="muted">Follow every pickup and bin request status live from your dashboard.</p>
+              <h3>{t("ben2Title")}</h3>
+              <p className="muted">{t("ben2Desc")}</p>
             </div>
             <div className="panel home-card">
               <Gift size={28} color="#FF6F00" />
-              <h3>Rewards Program</h3>
-              <p className="muted">Earn Eco Points automatically whenever your collection is completed.</p>
+              <h3>{t("ben3Title")}</h3>
+              <p className="muted">{t("ben3Desc")}</p>
             </div>
           </div>
         </div>
@@ -254,11 +246,11 @@ export default function HomePage({ user, dark, toggleDark }) {
       <section className="home-section" id="categories">
         <div className="home-container">
           <div className="home-sec-head">
-            <span className="home-pill">Categories</span>
-            <h2>Waste Streams We Collect</h2>
+            <span className="home-pill">{t("catPill")}</span>
+            <h2>{t("catTitle")}</h2>
           </div>
           <div className="home-grid-4">
-            {CATEGORIES.map((c) => {
+            {categories.map((c) => {
               const Icon = c.icon;
               return (
                 <div key={c.title} className="panel home-card">
@@ -278,11 +270,11 @@ export default function HomePage({ user, dark, toggleDark }) {
       <section className="home-section alt" id="faq">
         <div className="home-container home-faq-box">
           <div className="home-sec-head">
-            <span className="home-pill">FAQ</span>
-            <h2>Got Questions? We&apos;ve Got Answers.</h2>
+            <span className="home-pill">{t("navFaq")}</span>
+            <h2>{t("faqTitle")}</h2>
           </div>
           <div className="home-faq-list">
-            {FAQS.map((item) => (
+            {faqs.map((item) => (
               <details key={item.q} className="home-faq-item">
                 <summary>
                   <span>{item.q}</span>
@@ -298,10 +290,10 @@ export default function HomePage({ user, dark, toggleDark }) {
       {/* CTA */}
       <section className="home-cta">
         <div className="home-container">
-          <h2>Ready to Recycle Smarter?</h2>
-          <p>Create your free account and schedule your first green pickup today.</p>
+          <h2>{t("ctaTitle")}</h2>
+          <p>{t("ctaDesc")}</p>
           <NavLink to="/auth" className="home-cta-btn">
-            Get Started Free <ArrowRight size={16} />
+            {t("ctaBtn")} <ArrowRight size={16} className="rtl-flip" />
           </NavLink>
         </div>
       </section>
@@ -314,23 +306,29 @@ export default function HomePage({ user, dark, toggleDark }) {
               <Leaf size={24} />
               <span>GayaLoop</span>
             </div>
-            <p>Powering cleaner cities with smart recycling logistics.</p>
+            <p>{t("footerTag")}</p>
           </div>
           <div>
-            <h4>Quick Links</h4>
-            <a href="#how-it-works">How It Works</a>
-            <a href="#categories">Categories</a>
-            <a href="#faq">FAQ</a>
+            <h4>{t("footerLinks")}</h4>
+            <a href="#how-it-works">{t("navHow")}</a>
+            <a href="#categories">{t("navCategories")}</a>
+            <a href="#faq">{t("navFaq")}</a>
           </div>
           <div>
-            <h4>Contact</h4>
-            <span><Mail size={14} /> info@greeneco.com</span>
-            <span><Phone size={14} /> +20 100 123 4567</span>
-            <span><MapPin size={14} /> Cairo, Egypt</span>
+            <h4>{t("footerContact")}</h4>
+            <span>
+              <Mail size={14} /> info@greeneco.com
+            </span>
+            <span>
+              <Phone size={14} /> +20 100 123 4567
+            </span>
+            <span>
+              <MapPin size={14} /> Cairo, Egypt
+            </span>
           </div>
         </div>
         <div className="home-footer-bottom">
-          © {new Date().getFullYear()} Gaya Loop — Smart Recycling Platform.
+          © {new Date().getFullYear()} {t("footerRights")}
         </div>
       </footer>
     </div>
