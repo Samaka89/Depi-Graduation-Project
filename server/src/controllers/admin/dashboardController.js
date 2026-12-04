@@ -1,9 +1,15 @@
+// ============================================================================
+// ADMIN DASHBOARD & NOTIFICATIONS CONTROLLER
+//   1. ZEYAD   (L10–L26) : ADMIN NOTIFICATIONS (listAdminNotifications, markAllAdminNotificationsRead)
+//   2. YOUSSEF (L28–end) : ADMIN DASHBOARD KPIs & Charts (getDashboardStats)
+// ============================================================================
 import User from "../../models/User.js";
 import Pickup from "../../models/Pickup.js";
 import Notification from "../../models/Notification.js";
 import { Driver } from "../../models/Operations.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 
+// ── ZEYAD: ADMIN NOTIFICATIONS ───────────────────────────────────────────────
 /** List admin notifications and unread count. */
 export const listAdminNotifications = asyncHandler(async (req, res) => {
   const scope = { $or: [{ targetRole: "admin" }, { userId: req.admin._id }] };
@@ -21,6 +27,7 @@ export const markAllAdminNotificationsRead = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "All notifications marked as read" });
 });
 
+// ── YOUSSEF: ADMIN DASHBOARD ─────────────────────────────────────────────────
 /** Compute admin dashboard KPIs, trends, and waste breakdown. */
 export const getDashboardStats = asyncHandler(async (req, res) => {
   const period = req.query.period || "30d";

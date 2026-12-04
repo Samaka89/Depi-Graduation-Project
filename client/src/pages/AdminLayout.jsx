@@ -9,13 +9,13 @@ import { useAutoRefresh } from "../sync";
 import { useLang } from "../i18n";
 
 const LINKS = [
-  { to: "/admin/dashboard", key: "adminDashboard", icon: "dashboard" },
-  { to: "/admin/users", key: "adminUsers", icon: "group" },
-  { to: "/admin/drivers", key: "adminDrivers", icon: "local_shipping" },
-  { to: "/admin/pickups", key: "adminPickups", icon: "notifications_active" },
-  { to: "/admin/bin-requests", key: "adminBinRequests", icon: "delete_outline" },
-  { to: "/admin/factories", key: "adminFactories", icon: "factory" },
-  { to: "/admin/bins", key: "adminSmartBins", icon: "recycling" },
+  { to: "/admin/dashboard", key: "adminDashboard", icon: "dashboard" },       // YOUSSEF
+  { to: "/admin/users", key: "adminUsers", icon: "group" },                   // ZEYAD
+  { to: "/admin/drivers", key: "adminDrivers", icon: "local_shipping" },      // ZEYAD
+  { to: "/admin/pickups", key: "adminPickups", icon: "notifications_active" },// YOUSSEF
+  { to: "/admin/bin-requests", key: "adminBinRequests", icon: "delete_outline" }, // YOUSSEF
+  { to: "/admin/factories", key: "adminFactories", icon: "factory" },         // ZEYAD
+  { to: "/admin/bins", key: "adminSmartBins", icon: "recycling" },            // ZEYAD
 ];
 
 export default function AdminLayout({ user, setUser, dark, toggleDark }) {

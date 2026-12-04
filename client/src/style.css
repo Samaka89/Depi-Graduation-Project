@@ -1,12 +1,12 @@
 /* ============================================================================
  * GAYA LOOP — UNIFIED DESIGN SYSTEM (Single File: Light, Dark, RTL & Print)
  * ============================================================================
- * TEAM OWNERSHIP MAP (Client & Admin Sections):
- *   1. SAMA    (L13–496)   — Dark Mode Tokens, Customer Shell (Overview, Pick Up, History, Timeline)
- *   2. MOHAMED (L497–752)  — Landing Page, Customer Notifications, Rewards & Impact, Profile
- *   3. HABIBA  (L753–933)  — Auth & Animated 6-Digit OTP, Map Picker & Preview, Bin Requests
- *   4. ZEYAD   (L934–960)  — Admin Notifications & CRUD Console (Users, Drivers, Factories, Smart Bins)
- *   5. YOUSSEF (L961–1201) — Admin Endpoint/Login, Dashboard, Pickups/Bins, 404, EN/AR RTL (L1071) & A4 Print (L1155)
+ * TEAM OWNERSHIP MAP (Exact Line Numbers — Client & Admin):
+ *   1. SAMA    (L13–L497)  — Dark Mode Tokens, Overview, Pick Up, Pick Up History, Timeline
+ *   2. MOHAMED (L498–L753) — Customer Notifications, Rewards & Impact, Landing Page, Profile
+ *   3. HABIBA  (L754–L962) — Auth & Animated OTP, Map Picker & Preview, Bin Requests (Client)
+ *   4. ZEYAD   (L963–L989) — Admin Notifications & CRUD Console (Users, Drivers, Factories, Smart Bins)
+ *   5. YOUSSEF (L990–L1229)— Admin Endpoint, Dashboard, Pickups/Bins, 404, EN/AR RTL (L1099) & A4 Print (L1183)
  * ========================================================================== */
 
 /* ============================================================================

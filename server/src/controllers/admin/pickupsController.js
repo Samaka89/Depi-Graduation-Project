@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: YOUSSEF — ADMIN: PICKUP REQUESTS CONTROLLER
+// ============================================================================
 import User from "../../models/User.js";
 import Pickup from "../../models/Pickup.js";
 import Notification from "../../models/Notification.js";

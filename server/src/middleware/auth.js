@@ -1,3 +1,6 @@
+// ============================================================================
+// AUTH MIDDLEWARE — HABIBA (requireAuth) | YOUSSEF (requireAdminAuth)
+// ============================================================================
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { config } from "../config.js";
@@ -19,6 +22,7 @@ function isSessionStale(user, payload) {
   return false;
 }
 
+// ── HABIBA: Client JWT Guard ─────────────────────────────────────────────────
 export async function requireAuth(req, res, next) {
   try {
     let token = req.cookies?.user_token || null;
@@ -45,6 +49,7 @@ export async function requireAuth(req, res, next) {
 }
 
 
+// ── YOUSSEF: Admin Endpoint JWT Guard ─────────────────────────────────────────
 export async function requireAdminAuth(req, res, next) {
   try {
     let token = req.cookies?.admin_token || null;

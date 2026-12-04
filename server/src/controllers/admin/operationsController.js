@@ -1,3 +1,8 @@
+// ============================================================================
+// ADMIN OPERATIONS CONTROLLER — TEAM OWNERSHIP MAP
+//   1. YOUSSEF : ADMIN Bin Requests & Prices (listAdminBinRequests, updateBinPrices, updateBinRequestStatus)
+//   2. ZEYAD   : ADMIN Users, Drivers, Factories, Smart Bins (listUsers, updateUserStatus, deleteUser, createCrudController)
+// ============================================================================
 import User from "../../models/User.js";
 import Address from "../../models/Address.js";
 import Pickup from "../../models/Pickup.js";
@@ -9,6 +14,9 @@ import { buildListFilter } from "../../utils/helpers.js";
 
 const LIMIT = 8;
 
+// ════════════════════════════════════════════════════════════════════════════
+// PART 1: YOUSSEF — ADMIN BIN REQUESTS & PRICING
+// ════════════════════════════════════════════════════════════════════════════
 /** List paginated customer bin requests and active bin unit prices. */
 export const listAdminBinRequests = asyncHandler(async (req, res) => {
   const page = Math.max(Number(req.query.page) || 1, 1);
@@ -106,6 +114,9 @@ export const updateBinRequestStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, data: binRequest });
 });
 
+// ════════════════════════════════════════════════════════════════════════════
+// PART 2: ZEYAD — ADMIN USERS, DRIVERS, FACTORIES & SMART BINS CRUD
+// ════════════════════════════════════════════════════════════════════════════
 /** List active fleet drivers for assignment dropdowns. */
 export const listActiveDrivers = asyncHandler(async (_req, res) => {
   const drivers = await Driver.find({ status: "active" })

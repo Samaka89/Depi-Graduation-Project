@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: BIN REQUEST (Smart Bins Public Directory)
+// ============================================================================
 import { Bin } from "../models/Operations.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 

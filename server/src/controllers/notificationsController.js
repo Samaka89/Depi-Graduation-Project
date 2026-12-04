@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: MOHAMED — CLIENT: NOTIFICATIONS CONTROLLER
+// ============================================================================
 import Notification from "../models/Notification.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 

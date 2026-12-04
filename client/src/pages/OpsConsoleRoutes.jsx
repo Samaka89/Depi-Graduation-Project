@@ -22,9 +22,12 @@ export default function OpsConsoleRoutes({ mode, user, setUser, dark, toggleDark
         path="/"
         element={<AdminLayout user={user} setUser={setUser} dark={dark} toggleDark={toggleDark} />}
       >
+        {/* YOUSSEF: Dashboard, Pickup Requests & Bin Requests */}
         <Route path="dashboard" element={<AdminDashboardPage />} />
         <Route path="pickups" element={<AdminPickupsPage />} />
         <Route path="bin-requests" element={<AdminBinRequestsPage />} />
+
+        {/* ZEYAD: Users, Drivers, Factories & Smart Bins */}
         <Route path="users" element={<AdminCrudPage resource="users" />} />
         <Route path="drivers" element={<AdminCrudPage resource="drivers" />} />
         <Route path="factories" element={<AdminCrudPage resource="factories" />} />

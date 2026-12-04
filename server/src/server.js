@@ -1,3 +1,14 @@
+// ============================================================================
+// GAYA LOOP API ENTRYPOINT — ROUTE MOUNTS BY TEAM OWNER
+//   - /api/auth          -> HABIBA (Auth), MOHAMED (Profile), YOUSSEF (Admin Endpoint)
+//   - /api/addresses     -> HABIBA (Map & Addresses)
+//   - /api/pickups       -> SAMA (Pick Up & Pick Up History)
+//   - /api/rewards       -> MOHAMED (Rewards)
+//   - /api/notifications -> MOHAMED (Customer Notifications)
+//   - /api/bin-requests  -> HABIBA (Client Bin Requests & Smart Bins)
+//   - /api/admin         -> YOUSSEF (Endpoint, Dashboard, Pickups, Bins) & ZEYAD (Notif, Users, Drivers, Factories, Smart Bins)
+//   - 404 Fallback       -> YOUSSEF (Not Found)
+// ============================================================================
 import dns from "node:dns";
 import express from "express";
 import mongoose from "mongoose";
@@ -67,15 +78,16 @@ app.use("/api", async (_req, _res, next) => {
   await ensureDb();
   next();
 });
-app.use("/api/auth", authRoutes);
-app.use("/api/addresses", addressRoutes);
-app.use("/api/pickups", pickupRoutes);
-app.use("/api/rewards", rewardRoutes);
-app.use("/api/admin", adminRoutes);
-app.use("/api/bin-requests", binRequestRoutes);
-app.use("/api/notifications", notificationRoutes);
-app.use("/api/bins", binRoutes);
+app.use("/api/auth", authRoutes);           // HABIBA / MOHAMED / YOUSSEF
+app.use("/api/addresses", addressRoutes);   // HABIBA (Map)
+app.use("/api/pickups", pickupRoutes);      // SAMA (Pick Up & History)
+app.use("/api/rewards", rewardRoutes);      // MOHAMED (Rewards)
+app.use("/api/admin", adminRoutes);         // YOUSSEF & ZEYAD (Admin Console)
+app.use("/api/bin-requests", binRequestRoutes); // HABIBA (Client Bin Requests)
+app.use("/api/notifications", notificationRoutes); // MOHAMED (Notifications)
+app.use("/api/bins", binRoutes);            // HABIBA (Smart Bins)
 
+// YOUSSEF — API 404 Not Found Fallback
 app.use((_req, res) => res.status(404).json({ message: "Endpoint not found." }));
 app.use((err, _req, res, _next) => {
   console.error(err);

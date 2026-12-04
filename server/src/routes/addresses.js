@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: MAP & ADDRESSES ROUTES
+// ============================================================================
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import {

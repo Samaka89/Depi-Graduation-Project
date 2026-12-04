@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: YOUSSEF — ADMIN ENDPOINT GUARD & ROUTER MOUNTS (YOUSSEF / ZEYAD)
+// ============================================================================
 import { Router } from "express";
 import { requireAdminAuth } from "../middleware/auth.js";
 import dashboardRoutes from "./admin/dashboard.js";

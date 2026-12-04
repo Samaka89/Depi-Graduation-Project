@@ -179,6 +179,7 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
               )}
             </div>
 
+            {/* ── SAMA: Customer Dark Mode Toggle ── */}
             <ThemeToggle dark={dark} onToggle={toggleDark} />
             <span className="userchip">{user.name[0].toUpperCase()}</span>
           </div>
@@ -186,14 +187,21 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
 
         <div className="content">
           <Routes>
+            {/* SAMA: Overview, Pick Up & Pick Up History */}
             <Route path="/" element={<OverviewPage user={user} />} />
             <Route path="/schedule" element={<SchedulePickupPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/addresses" element={<Navigate to="/schedule" replace />} />
+
+            {/* HABIBA: Client Bin Requests & Smart Bins */}
             <Route path="/bin-requests" element={<BinRequestsPage />} />
             <Route path="/smart-bins" element={<Navigate to="/bin-requests" replace />} />
-            <Route path="/addresses" element={<Navigate to="/schedule" replace />} />
-            <Route path="/history" element={<HistoryPage />} />
+
+            {/* MOHAMED: Rewards & Profile */}
             <Route path="/rewards" element={<RewardsPage />} />
             <Route path="/profile" element={<ProfilePage user={user} setUser={setUser} />} />
+
+            {/* YOUSSEF: Not Found (404) */}
             <Route
               path="*"
               element={<NotFoundPage user={user} dark={dark} toggleDark={toggleDark} />}

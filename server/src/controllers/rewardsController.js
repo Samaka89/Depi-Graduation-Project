@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: MOHAMED — CLIENT: REWARD & IMPACT CONTROLLER
+// ============================================================================
 import crypto from "node:crypto";
 import User from "../models/User.js";
 import Pickup from "../models/Pickup.js";

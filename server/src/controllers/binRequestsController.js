@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: BIN REQUEST (CLIENT) CONTROLLER
+// ============================================================================
 import { BinRequest } from "../models/Operations.js";
 import Address from "../models/Address.js";
 import Notification from "../models/Notification.js";

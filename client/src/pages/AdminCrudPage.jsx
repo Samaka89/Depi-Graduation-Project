@@ -8,7 +8,9 @@ import AddressMapModal from "../components/AddressMapModal";
 import MapPreviewBox from "../components/MapPreviewBox";
 
 const CONFIG = {
+  // ── ZEYAD: ADMIN Users Management ──────────────────────────────────────────
   users: { title: "Users", cols: ["name", "email", "phone", "points", "status"], canAdd: false },
+  // ── ZEYAD: ADMIN Drivers Management ────────────────────────────────────────
   drivers: {
     title: "Drivers",
     cols: ["driverCode", "name", "phone", "vehicleType", "status"],
@@ -21,6 +23,7 @@ const CONFIG = {
     ],
     canAdd: true,
   },
+  // ── ZEYAD: ADMIN Factories Management ──────────────────────────────────────
   factories: {
     title: "Recycling Factories",
     cols: ["name", "city", "phone", "capacityLevel", "status"],
@@ -36,6 +39,7 @@ const CONFIG = {
     canAdd: true,
     hasMap: true,
   },
+  // ── ZEYAD: ADMIN Smart Bins Management ─────────────────────────────────────
   bins: {
     title: "Smart Bins",
     cols: ["code", "location", "city", "fillLevel", "status"],

@@ -1,3 +1,9 @@
+// ============================================================================
+// AUTH CONTROLLER — TEAM OWNERSHIP MAP
+//   1. HABIBA  : Customer Auth (register, verifyEmail, login, logout, forgot/resetPassword)
+//   2. YOUSSEF : Admin Endpoint Auth (adminLogin, adminLogout, getAdminMe)
+//   3. MOHAMED : Customer Profile & Email Change OTP (getMe, updateMe, verify/cancelEmailChange)
+// ============================================================================
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -61,6 +67,9 @@ const generateOtp = () => String(crypto.randomInt(100000, 1000000));
 const isStrongPassword = (pw) =>
   pw.length >= 8 && /[A-Z]/.test(pw) && /[a-z]/.test(pw) && /[0-9]/.test(pw);
 
+// ════════════════════════════════════════════════════════════════════════════
+// PART 1: HABIBA — CLIENT AUTH (Register, Verify OTP, Login, Logout, Reset)
+// ════════════════════════════════════════════════════════════════════════════
 /** Register a customer account and dispatch a 6-digit verification code. */
 export const register = asyncHandler(async (req, res) => {
   const { name, email, phone = "", password, confirmPassword } = req.body;
@@ -221,6 +230,9 @@ export const login = asyncHandler(async (req, res) => {
   });
 });
 
+// ════════════════════════════════════════════════════════════════════════════
+// PART 2: YOUSSEF — ADMIN ENDPOINT AUTH (adminLogin, adminLogout)
+// ════════════════════════════════════════════════════════════════════════════
 /** Sign in an active admin account. */
 export const adminLogin = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
@@ -279,6 +291,7 @@ export const adminLogout = asyncHandler(async (req, res) => {
   res.json({ message: "Admin logged out successfully." });
 });
 
+// ── HABIBA: Customer Password Recovery ───────────────────────────────────────
 /** Generate and send a time-limited password reset link. */
 export const forgotPassword = asyncHandler(async (req, res) => {
   const cleanEmail = String(req.body.email || "").toLowerCase().trim();
@@ -360,11 +373,15 @@ export const resetPassword = asyncHandler(async (req, res) => {
   res.json({ message: "Password updated successfully. You can sign in now." });
 });
 
-/** Return authenticated customer profile. */
-export const getMe = (req, res) => res.json({ user: publicUser(req.user) });
-
+// ── YOUSSEF: Admin Endpoint Session Check ────────────────────────────────────
 /** Return authenticated admin profile. */
 export const getAdminMe = (req, res) => res.json({ user: publicUser(req.admin) });
+
+// ════════════════════════════════════════════════════════════════════════════
+// PART 3: MOHAMED — CLIENT PROFILE & EMAIL CHANGE VERIFICATION
+// ════════════════════════════════════════════════════════════════════════════
+/** Return authenticated customer profile. */
+export const getMe = (req, res) => res.json({ user: publicUser(req.user) });
 
 /** Update authenticated customer profile after verifying current password. */
 export const updateMe = asyncHandler(async (req, res) => {
