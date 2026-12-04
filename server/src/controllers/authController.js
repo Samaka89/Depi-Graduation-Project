@@ -196,7 +196,8 @@ export const login = asyncHandler(async (req, res) => {
   const cleanEmail = String(email || "").toLowerCase().trim();
   const user = await User.findOne({ email: cleanEmail }).select("+passwordHash");
 
-  if (!user || user.role === "admin" || !(await bcrypt.compare(password || "", user.passwordHash))) {
+  const rawPassword = typeof password === "string" ? password : "";
+  if (!user || user.role === "admin" || !(await bcrypt.compare(rawPassword, user.passwordHash))) {
     return res.status(401).json({ message: "Invalid email or password." });
   }
   if (user.status === "suspended") {
@@ -226,7 +227,8 @@ export const adminLogin = asyncHandler(async (req, res) => {
   const cleanEmail = String(email || "").toLowerCase().trim();
   const user = await User.findOne({ email: cleanEmail }).select("+passwordHash");
 
-  if (!user || !(await bcrypt.compare(password || "", user.passwordHash))) {
+  const rawPassword = typeof password === "string" ? password : "";
+  if (!user || !(await bcrypt.compare(rawPassword, user.passwordHash))) {
     return res.status(401).json({ message: "Invalid email or password." });
   }
   if (user.role !== "admin") {
@@ -246,17 +248,36 @@ export const adminLogin = asyncHandler(async (req, res) => {
   });
 });
 
-/** Clear customer auth cookie. */
-export const logout = (_req, res) => {
+async function revokeRequestToken(req, cookieName) {
+  try {
+    let token = req?.cookies?.[cookieName] || null;
+    const header = req?.headers?.authorization || "";
+    if (!token && header.startsWith("Bearer ")) {
+      token = header.slice(7);
+    }
+    if (!token) return;
+    const payload = jwt.verify(token, config.jwtSecret);
+    if (payload?.sub) {
+      await User.findByIdAndUpdate(payload.sub, { $inc: { tokenVersion: 1 } });
+    }
+  } catch {
+    // Ignore invalid/expired token on logout
+  }
+}
+
+/** Clear customer auth cookie and revoke any active JWT session version. */
+export const logout = asyncHandler(async (req, res) => {
+  await revokeRequestToken(req, "user_token");
   clearRoleCookie(res, "user_token");
   res.json({ message: "Logged out successfully." });
-};
+});
 
-/** Clear admin auth cookie. */
-export const adminLogout = (_req, res) => {
+/** Clear admin auth cookie and revoke any active admin JWT session version. */
+export const adminLogout = asyncHandler(async (req, res) => {
+  await revokeRequestToken(req, "admin_token");
   clearRoleCookie(res, "admin_token");
   res.json({ message: "Admin logged out successfully." });
-};
+});
 
 /** Generate and send a time-limited password reset link. */
 export const forgotPassword = asyncHandler(async (req, res) => {

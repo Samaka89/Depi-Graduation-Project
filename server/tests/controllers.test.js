@@ -1,6 +1,8 @@
 import { describe, it, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { config } from "../src/config.js";
 import User from "../src/models/User.js";
 import Address from "../src/models/Address.js";
 import Pickup from "../src/models/Pickup.js";
@@ -105,13 +107,22 @@ describe("Controllers: Auth, Customer & Admin", () => {
     assert.ok(res.cookies.user_token);
   });
 
-  it("logout & adminLogout clear respective cookies", () => {
+  it("logout & adminLogout clear respective cookies and revoke Bearer tokenVersion", async () => {
+    let updatedArgs = null;
+    mock.method(User, "findByIdAndUpdate", async (...args) => {
+      updatedArgs = args;
+      return {};
+    });
+
+    const token = jwt.sign({ sub: "u99", role: "customer", tv: 0 }, config.jwtSecret);
     const res1 = createMockRes();
-    logout({}, res1);
+    await logout({ cookies: {}, headers: { authorization: `Bearer ${token}` } }, res1, noopNext);
     assert.equal(res1.clearedCookies[0].name, "user_token");
+    assert.equal(updatedArgs[0], "u99");
+    assert.deepEqual(updatedArgs[1], { $inc: { tokenVersion: 1 } });
 
     const res2 = createMockRes();
-    adminLogout({}, res2);
+    await adminLogout({}, res2, noopNext);
     assert.equal(res2.clearedCookies[0].name, "admin_token");
   });
 
