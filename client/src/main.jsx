@@ -4,7 +4,6 @@ import { BrowserRouter } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "leaflet/dist/leaflet.css";
 import "./style.css";
-import "./admin.css";
 import { LanguageProvider } from "./i18n";
 import App from "./App";
 
