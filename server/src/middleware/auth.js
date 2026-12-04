@@ -4,10 +4,21 @@ import { config } from "../config.js";
 
 async function loadUserFromToken(token) {
   const payload = jwt.verify(token, config.jwtSecret);
-  return User.findById(payload.sub);
+  const user = await User.findById(payload.sub);
+  return { user, payload };
 }
 
-// Customer auth middleware (uses user_token cookie or Bearer header)
+function isSessionStale(user, payload) {
+  if (user.tokenVersion !== undefined && (payload.tv ?? 0) !== user.tokenVersion) {
+    return true;
+  }
+  if (user.passwordChangedAt && payload.iat) {
+    const changedSec = Math.floor(new Date(user.passwordChangedAt).getTime() / 1000);
+    if (payload.iat < changedSec) return true;
+  }
+  return false;
+}
+
 export async function requireAuth(req, res, next) {
   try {
     let token = req.cookies?.user_token || null;
@@ -17,8 +28,11 @@ export async function requireAuth(req, res, next) {
     }
     if (!token) return res.status(401).json({ message: "Authentication required." });
 
-    const user = await loadUserFromToken(token);
+    const { user, payload } = await loadUserFromToken(token);
     if (!user) return res.status(401).json({ message: "Account not found." });
+    if (isSessionStale(user, payload)) {
+      return res.status(401).json({ message: "Session expired. Please sign in again." });
+    }
     if (user.status === "suspended") {
       return res.status(403).json({ message: "Your account is suspended." });
     }
@@ -30,7 +44,7 @@ export async function requireAuth(req, res, next) {
   }
 }
 
-// Separate Admin auth middleware (uses admin_token cookie or Bearer header so Admin & Customer tabs never collide)
+
 export async function requireAdminAuth(req, res, next) {
   try {
     let token = req.cookies?.admin_token || null;
@@ -40,8 +54,11 @@ export async function requireAdminAuth(req, res, next) {
     }
     if (!token) return res.status(401).json({ message: "Admin authentication required." });
 
-    const user = await loadUserFromToken(token);
+    const { user, payload } = await loadUserFromToken(token);
     if (!user) return res.status(401).json({ message: "Admin account not found." });
+    if (isSessionStale(user, payload)) {
+      return res.status(401).json({ message: "Admin session expired. Please sign in again." });
+    }
     if (user.role !== "admin" || user.status !== "active") {
       return res.status(403).json({ message: "Administrator access required." });
     }

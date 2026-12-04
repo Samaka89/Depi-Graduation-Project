@@ -90,4 +90,46 @@ describe("Middleware: requireAuth & requireAdminAuth", () => {
     assert.equal(nextCalled, true);
     assert.equal(req.admin, admin);
   });
+
+  it("requireAuth rejects stale tokens whose tokenVersion or iat predates a password change", async (t) => {
+    t.mock.method(User, "findById", async () => ({
+      _id: "u123",
+      role: "customer",
+      status: "active",
+      tokenVersion: 2,
+    }));
+
+    const oldToken = jwt.sign({ sub: "u123", role: "customer", tv: 1 }, config.jwtSecret);
+    const res1 = createMockRes();
+    let nextCalled = false;
+    await requireAuth(
+      { cookies: {}, headers: { authorization: `Bearer ${oldToken}` } },
+      res1,
+      () => {
+        nextCalled = true;
+      }
+    );
+    assert.equal(nextCalled, false);
+    assert.equal(res1.statusCode, 401);
+
+    t.mock.restoreAll();
+    t.mock.method(User, "findById", async () => ({
+      _id: "u123",
+      role: "customer",
+      status: "active",
+      tokenVersion: 1,
+      passwordChangedAt: new Date(Date.now() + 60_000),
+    }));
+    const tokenBeforeChange = jwt.sign({ sub: "u123", role: "customer", tv: 1 }, config.jwtSecret);
+    const res2 = createMockRes();
+    await requireAuth(
+      { cookies: {}, headers: { authorization: `Bearer ${tokenBeforeChange}` } },
+      res2,
+      () => {
+        nextCalled = true;
+      }
+    );
+    assert.equal(nextCalled, false);
+    assert.equal(res2.statusCode, 401);
+  });
 });

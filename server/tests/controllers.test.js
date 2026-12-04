@@ -8,7 +8,7 @@ import Notification from "../src/models/Notification.js";
 import RewardTransaction from "../src/models/RewardTransaction.js";
 import Pricing from "../src/models/Pricing.js";
 import { BinRequest } from "../src/models/Operations.js";
-import { register, login, logout, adminLogout } from "../src/controllers/authController.js";
+import { register, login, logout, adminLogout, updateMe, verifyEmailChange } from "../src/controllers/authController.js";
 import { createAddress, deleteAddress } from "../src/controllers/addressesController.js";
 import { createPickup, cancelPickup } from "../src/controllers/pickupsController.js";
 import { createBinRequest, cancelBinRequest } from "../src/controllers/binRequestsController.js";
@@ -336,5 +336,74 @@ describe("Controllers: Auth, Customer & Admin", () => {
     const res = createMockRes();
     await updateUserStatus({ params: { id: "u1" }, body: { status: "deleted" } }, res, noopNext);
     assert.equal(res.statusCode, 400);
+  });
+
+  it("updateMe invalidates existing sessions on password change and requires OTP verification before changing email", async () => {
+    const currentHash = await bcrypt.hash("OldPass123", 4);
+    const userDoc = {
+      _id: "u55",
+      name: "Mona",
+      email: "mona@old.com",
+      phone: "0100000",
+      role: "user",
+      status: "active",
+      isVerified: true,
+      passwordHash: currentHash,
+      tokenVersion: 0,
+      pendingEmail: null,
+      pendingEmailCode: null,
+      pendingEmailExpires: null,
+      save: async () => {},
+    };
+
+    mock.method(User, "findById", () => ({ select: async () => userDoc }));
+    mock.method(User, "findOne", async () => null);
+
+    // 1) Email change must NOT mutate user.email directly; must set pendingEmail + OTP
+    const emailRes = createMockRes();
+    await updateMe(
+      {
+        user: { _id: "u55" },
+        body: { email: "mona@new.com", currentPassword: "OldPass123" },
+      },
+      emailRes,
+      noopNext
+    );
+    assert.equal(emailRes.statusCode, 200);
+    assert.equal(userDoc.email, "mona@old.com");
+    assert.equal(userDoc.pendingEmail, "mona@new.com");
+    assert.equal(emailRes.body.emailVerificationRequired, true);
+    assert.match(emailRes.body.verifyCode, /^\d{6}$/);
+
+    // 2) verifyEmailChange activates pendingEmail & rotates tokenVersion
+    mock.method(User, "findOne", (q) =>
+      q?.pendingEmailCode ? { select: async () => userDoc } : Promise.resolve(null)
+    );
+    const verifyRes = createMockRes();
+    await verifyEmailChange(
+      { user: { _id: "u55" }, body: { code: emailRes.body.verifyCode } },
+      verifyRes,
+      noopNext
+    );
+    assert.equal(verifyRes.statusCode, 200);
+    assert.equal(userDoc.email, "mona@new.com");
+    assert.equal(userDoc.pendingEmail, null);
+    assert.equal(userDoc.tokenVersion, 1);
+
+    // 3) Password change increments tokenVersion, sets passwordChangedAt, clears cookies, requiresReauth
+    const pwRes = createMockRes();
+    await updateMe(
+      {
+        user: { _id: "u55" },
+        body: { currentPassword: "OldPass123", newPassword: "NewStrong99" },
+      },
+      pwRes,
+      noopNext
+    );
+    assert.equal(pwRes.statusCode, 200);
+    assert.equal(pwRes.body.requiresReauth, true);
+    assert.equal(userDoc.tokenVersion, 2);
+    assert.ok(userDoc.passwordChangedAt instanceof Date);
+    assert.ok(pwRes.clearedCookies.some((c) => c.name === "user_token"));
   });
 });

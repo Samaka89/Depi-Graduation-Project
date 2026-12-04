@@ -104,6 +104,10 @@ const TEXTS = {
     currentPassword: "Current password (required to confirm changes)",
     newPassword: "New password (leave blank to keep current)",
     saveChanges: "Save changes",
+    pendingEmailTitle: "Verify your new email address",
+    pendingEmailHint: "Enter the 6-digit code sent to",
+    confirmNewEmail: "Verify new email",
+    cancelEmailChange: "Cancel change",
 
     // Rewards
     rewardsTag: "REWARDS & IMPACT",
@@ -392,6 +396,10 @@ const TEXTS = {
     currentPassword: "كلمة المرور الحالية (مطلوبة لتأكيد التعديل)",
     newPassword: "كلمة مرور جديدة (اتركها فارغة بدون تغيير)",
     saveChanges: "حفظ التغييرات",
+    pendingEmailTitle: "تأكيد البريد الإلكتروني الجديد",
+    pendingEmailHint: "أدخل الرمز المكون من 6 أرقام المرسل إلى",
+    confirmNewEmail: "تأكيد البريد الجديد",
+    cancelEmailChange: "إلغاء التغيير",
 
     // Rewards
     rewardsTag: "المكافآت والأثر",

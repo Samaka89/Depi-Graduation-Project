@@ -17,10 +17,15 @@ const publicUser = (user) => ({
   role: user.role,
   status: user.status,
   isVerified: user.isVerified,
+  pendingEmail: user.pendingEmail || null,
 });
 
 const issueToken = (user) =>
-  jwt.sign({ sub: user._id.toString(), role: user.role }, config.jwtSecret, { expiresIn: "7d" });
+  jwt.sign(
+    { sub: user._id.toString(), role: user.role, tv: user.tokenVersion ?? 0 },
+    config.jwtSecret,
+    { expiresIn: "7d" }
+  );
 
 function setRoleCookie(res, cookieName, token) {
   res.cookie(cookieName, token, {
@@ -323,10 +328,14 @@ export const resetPassword = asyncHandler(async (req, res) => {
   }
 
   user.passwordHash = await bcrypt.hash(password, 12);
+  user.passwordChangedAt = new Date();
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   user.resetPasswordToken = null;
   user.resetPasswordExpires = null;
   await user.save();
 
+  clearRoleCookie(res, "user_token");
+  clearRoleCookie(res, "admin_token");
   res.json({ message: "Password updated successfully. You can sign in now." });
 });
 
@@ -354,20 +363,51 @@ export const updateMe = asyncHandler(async (req, res) => {
     user.name = cleanName;
   }
 
+  let emailChangePayload = null;
   if (email !== undefined) {
     const cleanEmail = String(email).toLowerCase().trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ message: "Please enter a valid email address." });
     }
     if (cleanEmail !== user.email) {
-      const exists = await User.findOne({ email: cleanEmail, _id: { $ne: user._id } });
+      const exists = await User.findOne({
+        $or: [{ email: cleanEmail }, { pendingEmail: cleanEmail }],
+        _id: { $ne: user._id },
+      });
       if (exists) return res.status(409).json({ message: "This email is already in use." });
-      user.email = cleanEmail;
+
+      const verifyCode = generateOtp();
+      user.pendingEmail = cleanEmail;
+      user.pendingEmailCode = hashValue(verifyCode);
+      user.pendingEmailExpires = new Date(Date.now() + 15 * 60 * 1000);
+
+      let emailSent = false;
+      if (isServerMailerEnabled()) {
+        try {
+          emailSent = await sendServerAuthEmail({
+            toEmail: cleanEmail,
+            toName: user.name,
+            verifyCode,
+            message: `Your Gaya Loop email change verification code is: ${verifyCode} (valid for 15 minutes).`,
+            customTemplate: process.env.EMAILJS_VERIFY_TEMPLATE_ID || "",
+          });
+        } catch (err) {
+          console.error("EmailJS pending email verification send failed:", err.message);
+        }
+      }
+
+      emailChangePayload = {
+        emailVerificationRequired: true,
+        pendingEmail: cleanEmail,
+        emailSent,
+        ...(emailSent ? {} : { verifyCode }),
+      };
     }
   }
 
   if (phone !== undefined) user.phone = String(phone).trim();
 
+  let passwordChanged = false;
   if (newPassword) {
     if (!isStrongPassword(String(newPassword))) {
       return res.status(400).json({
@@ -375,8 +415,87 @@ export const updateMe = asyncHandler(async (req, res) => {
       });
     }
     user.passwordHash = await bcrypt.hash(String(newPassword), 12);
+    user.passwordChangedAt = new Date();
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    passwordChanged = true;
   }
 
   await user.save();
-  res.json({ message: "Profile updated successfully.", user: publicUser(user) });
+
+  if (passwordChanged) {
+    clearRoleCookie(res, "user_token");
+    clearRoleCookie(res, "admin_token");
+  }
+
+  const message = passwordChanged
+    ? "Password updated. All active sessions have been signed out — please sign in again."
+    : emailChangePayload
+      ? emailChangePayload.emailSent
+        ? "Profile saved. Enter the 6-digit code sent to your new email to verify the change."
+        : "Profile saved. Enter the 6-digit verification code to confirm your new email."
+      : "Profile updated successfully.";
+
+  res.json({
+    message,
+    user: publicUser(user),
+    passwordChanged,
+    requiresReauth: passwordChanged,
+    ...(emailChangePayload || {}),
+  });
+});
+
+/** Verify pending email change using 6-digit OTP and rotate session token. */
+export const verifyEmailChange = asyncHandler(async (req, res) => {
+  const code = String(req.body.code || "").trim();
+  if (!/^\d{6}$/.test(code)) {
+    return res.status(400).json({ message: "Valid 6-digit verification code is required." });
+  }
+
+  const user = await User.findOne({
+    _id: req.user._id,
+    pendingEmail: { $ne: null },
+    pendingEmailCode: hashValue(code),
+    pendingEmailExpires: { $gt: Date.now() },
+  }).select("+pendingEmailCode +pendingEmailExpires");
+
+  if (!user) {
+    return res.status(400).json({ message: "Invalid or expired verification code." });
+  }
+
+  const exists = await User.findOne({ email: user.pendingEmail, _id: { $ne: user._id } });
+  if (exists) {
+    return res.status(409).json({ message: "This email is already in use." });
+  }
+
+  user.email = user.pendingEmail;
+  user.pendingEmail = null;
+  user.pendingEmailCode = null;
+  user.pendingEmailExpires = null;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await user.save();
+
+  const token = issueToken(user);
+  setRoleCookie(res, user.role === "admin" ? "admin_token" : "user_token", token);
+
+  res.json({
+    message: "Email address verified and updated successfully.",
+    token,
+    user: publicUser(user),
+  });
+});
+
+/** Cancel a pending unverified email change on the authenticated account. */
+export const cancelEmailChange = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  if (!user) return res.status(404).json({ message: "Account not found." });
+
+  user.pendingEmail = null;
+  user.pendingEmailCode = null;
+  user.pendingEmailExpires = null;
+  await user.save();
+
+  res.json({
+    message: "Pending email change cancelled.",
+    user: publicUser(user),
+  });
 });

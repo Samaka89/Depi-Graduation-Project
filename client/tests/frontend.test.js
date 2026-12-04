@@ -66,4 +66,13 @@ describe("Frontend: i18n Parity, Eco Estimator, OTP & Security Config", () => {
     assert.match(byKey["Content-Security-Policy"], /https:\/\/maps\.google\.com/);
     assert.match(byKey["Content-Security-Policy"], /https:\/\/api\.emailjs\.com/);
   });
+
+  it("App.jsx does not disclose admin entry path or admin routes in the public router", () => {
+    const appSrc = fs.readFileSync(path.join(ROOT, "src/App.jsx"), "utf8");
+    assert.equal(appSrc.includes("/eco-ctrl-74x"), false, "Old exposed admin route must not exist");
+    assert.equal(appSrc.includes("/gaya-ops-ctrl-9m2x"), false, "Plaintext admin route must not exist in App.jsx");
+    assert.equal(appSrc.includes("/admin/dashboard"), false, "Admin sub-routes must not be in entry router");
+    assert.ok(appSrc.includes("sha256Hex"), "Expected SHA-256 route verification");
+    assert.ok(appSrc.includes("OpsConsoleRoutes"), "Expected isolated lazy OpsConsoleRoutes");
+  });
 });

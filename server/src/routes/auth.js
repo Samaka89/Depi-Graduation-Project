@@ -14,6 +14,8 @@ import {
   getMe,
   getAdminMe,
   updateMe,
+  verifyEmailChange,
+  cancelEmailChange,
 } from "../controllers/authController.js";
 
 const router = Router();
@@ -38,6 +40,8 @@ router.post("/reset-password", authLimiter, resetPassword);
 
 router.get("/me", requireAuth, getMe);
 router.patch("/me", requireAuth, updateMe);
+router.post("/verify-email-change", authLimiter, requireAuth, verifyEmailChange);
+router.post("/cancel-email-change", requireAuth, cancelEmailChange);
 router.get("/admin-me", requireAdminAuth, getAdminMe);
 
 export default router;
