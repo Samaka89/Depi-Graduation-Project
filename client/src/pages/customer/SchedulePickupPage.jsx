@@ -8,7 +8,10 @@ import { useAutoRefresh } from "../../sync";
 import { useLang } from "../../i18n";
 import { PageHead, Panel } from "../../components/CustomerUI";
 import { WASTE_POINT_RATES } from "../../components/PickupTimeline";
-import AddressSelector from "../../components/AddressSelector";
+import AddressSelector, {
+  EMPTY_MANUAL_ADDRESS,
+  saveManualAddress,
+} from "../../components/AddressSelector";
 
 const WASTE_TYPES = [
   "Plastics",
@@ -23,6 +26,7 @@ export default function SchedulePickupPage() {
   const { t } = useLang();
   const [addresses, setAddresses] = useState([]);
   const [mapOpen, setMapOpen] = useState(false);
+  const [manualAddress, setManualAddress] = useState(EMPTY_MANUAL_ADDRESS);
   const [form, setForm] = useState({
     address: "",
     wasteTypes: [],
@@ -38,9 +42,13 @@ export default function SchedulePickupPage() {
     api("/addresses")
       .then((res) => {
         setAddresses(res.addresses);
-        if (res.addresses[0]) {
-          setForm((prev) => ({ ...prev, address: prev.address || res.addresses[0]._id }));
-        }
+        setForm((prev) => {
+          const stillExists = res.addresses.some((a) => a._id === prev.address);
+          return {
+            ...prev,
+            address: stillExists ? prev.address : res.addresses[0]?._id || "",
+          };
+        });
       })
       .catch((err) => setError(err.message));
   }, []);
@@ -67,7 +75,18 @@ export default function SchedulePickupPage() {
     setError("");
     setMsg("");
     try {
-      await api("/pickups", { method: "POST", body: JSON.stringify(form) });
+      let targetAddressId = form.address;
+      if (manualAddress.open && manualAddress.street.trim()) {
+        const saved = await saveManualAddress(manualAddress);
+        setAddresses((prev) => [saved, ...prev.filter((a) => a._id !== saved._id)]);
+        targetAddressId = saved._id;
+        setForm((prev) => ({ ...prev, address: saved._id }));
+        setManualAddress(EMPTY_MANUAL_ADDRESS);
+      }
+      await api("/pickups", {
+        method: "POST",
+        body: JSON.stringify({ ...form, address: targetAddressId }),
+      });
       setMsg(t("pickupSuccess"));
       setForm((prev) => ({ ...prev, wasteTypes: [], instructions: "" }));
     } catch (err) {
@@ -87,9 +106,11 @@ export default function SchedulePickupPage() {
             onChange={(address) => setForm({ ...form, address })}
             mapOpen={mapOpen}
             setMapOpen={setMapOpen}
+            manualDraft={manualAddress}
+            onManualDraftChange={setManualAddress}
             showEmptyHint
             onAddressSaved={(addr) => {
-              setAddresses((prev) => [addr, ...prev]);
+              setAddresses((prev) => [addr, ...prev.filter((a) => a._id !== addr._id)]);
               setForm((prev) => ({ ...prev, address: addr._id }));
             }}
             onAddressDeleted={(id) => {
@@ -186,7 +207,10 @@ export default function SchedulePickupPage() {
           {error && <p className="error">{error}</p>}
           {msg && <p className="success">{msg}</p>}
 
-          <button className="primary" disabled={!addresses.length}>
+          <button
+            className="primary"
+            disabled={!addresses.length && !(manualAddress.open && manualAddress.street.trim())}
+          >
             {t("submitPickup")}
           </button>
         </form>

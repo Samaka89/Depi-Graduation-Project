@@ -7,7 +7,10 @@ import { api } from "../../api";
 import { useAutoRefresh } from "../../sync";
 import { useLang } from "../../i18n";
 import { PageHead, Panel, StatusBadge } from "../../components/CustomerUI";
-import AddressSelector from "../../components/AddressSelector";
+import AddressSelector, {
+  EMPTY_MANUAL_ADDRESS,
+  saveManualAddress,
+} from "../../components/AddressSelector";
 import SmartBinPicker from "../../components/SmartBinPicker";
 
 const DEFAULT_BIN_PRICES = { Small: 10, Medium: 18, Large: 25, Smart: 45 };
@@ -19,6 +22,7 @@ export default function BinRequestsPage() {
   const [binPrices, setBinPrices] = useState(DEFAULT_BIN_PRICES);
   const [rows, setRows] = useState([]);
   const [mapOpen, setMapOpen] = useState(false);
+  const [manualAddress, setManualAddress] = useState(EMPTY_MANUAL_ADDRESS);
   const [quantities, setQuantities] = useState({ Small: 0, Medium: 0, Large: 0, Smart: 0 });
   const [form, setForm] = useState({
     address: "",
@@ -40,9 +44,13 @@ export default function BinRequestsPage() {
       setRows(binRes.requests);
       if (binRes.prices) setBinPrices({ ...DEFAULT_BIN_PRICES, ...binRes.prices });
       setSmartBins((hubsRes.bins || []).filter((b) => b.status === "Active"));
-      if (addrRes.addresses[0]) {
-        setForm((prev) => ({ ...prev, address: prev.address || addrRes.addresses[0]._id }));
-      }
+      setForm((prev) => {
+        const stillExists = addrRes.addresses.some((a) => a._id === prev.address);
+        return {
+          ...prev,
+          address: stillExists ? prev.address : addrRes.addresses[0]?._id || "",
+        };
+      });
     } catch (err) {
       setError(err.message);
     }
@@ -113,10 +121,19 @@ export default function BinRequestsPage() {
     setError("");
     setMsg("");
     try {
+      let targetAddressId = form.address;
+      if (manualAddress.open && manualAddress.street.trim()) {
+        const saved = await saveManualAddress(manualAddress);
+        setAddresses((prev) => [saved, ...prev.filter((a) => a._id !== saved._id)]);
+        targetAddressId = saved._id;
+        setForm((prev) => ({ ...prev, address: saved._id }));
+        setManualAddress(EMPTY_MANUAL_ADDRESS);
+      }
       await api("/bin-requests", {
         method: "POST",
         body: JSON.stringify({
           ...form,
+          address: targetAddressId,
           items: selectedItems,
           binTypes: selectedItems.map((x) => x.binType),
         }),
@@ -142,8 +159,11 @@ export default function BinRequestsPage() {
             onChange={(address) => setForm({ ...form, address })}
             mapOpen={mapOpen}
             setMapOpen={setMapOpen}
+            manualDraft={manualAddress}
+            onManualDraftChange={setManualAddress}
+            showEmptyHint
             onAddressSaved={(addr) => {
-              setAddresses((prev) => [addr, ...prev]);
+              setAddresses((prev) => [addr, ...prev.filter((a) => a._id !== addr._id)]);
               setForm((prev) => ({ ...prev, address: addr._id }));
             }}
             onAddressDeleted={(id) => {
@@ -248,7 +268,13 @@ export default function BinRequestsPage() {
           {error && <p className="error">{error}</p>}
           {msg && <p className="success">{msg}</p>}
 
-          <button className="primary" disabled={!addresses.length || !selectedItems.length}>
+          <button
+            className="primary"
+            disabled={
+              (!addresses.length && !(manualAddress.open && manualAddress.street.trim())) ||
+              !selectedItems.length
+            }
+          >
             {t("submitRequest")} {totalPrice > 0 ? `($${totalPrice})` : ""}
           </button>
         </form>

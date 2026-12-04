@@ -26,19 +26,23 @@ export const listAddresses = asyncHandler(async (req, res) => {
 /** Create a new saved address. */
 export const createAddress = asyncHandler(async (req, res) => {
   const { nickname, type, street, suite, city, governorate, zip, lat, lng, isDefault } = req.body;
-  if (!nickname?.trim() || !street?.trim()) {
-    return res.status(400).json({ message: "Address name and street are required." });
+  const cleanStreet = String(street || "").trim();
+  if (!cleanStreet) {
+    return res.status(400).json({ message: "Street address is required." });
   }
+  const cleanNickname = String(nickname || "").trim() || String(type || "Home");
+  const numLat = lat === null || lat === undefined || lat === "" ? NaN : Number(lat);
+  const numLng = lng === null || lng === undefined || lng === "" ? NaN : Number(lng);
   const address = await Address.create({
-    nickname,
+    nickname: cleanNickname,
     type,
-    street,
+    street: cleanStreet,
     suite,
     city,
     governorate,
     zip,
-    lat: typeof lat === "number" ? lat : null,
-    lng: typeof lng === "number" ? lng : null,
+    lat: Number.isFinite(numLat) ? numLat : null,
+    lng: Number.isFinite(numLng) ? numLng : null,
     isDefault,
     user: req.user._id,
   });

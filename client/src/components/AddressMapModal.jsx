@@ -2,6 +2,7 @@
 // OWNER: HABIBA — CLIENT: MAP (Interactive Leaflet + Google Tile Picker Modal)
 // ============================================================================
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import L from "leaflet";
 import { Crosshair, Globe, Layers, MapPin, Trash2, X } from "lucide-react";
 import { api } from "../api";
@@ -24,6 +25,7 @@ export default function AddressMapModal({
   addresses = [],
   onSaved,
   onDeleted,
+  onSelectSaved,
   pickOnly = false,
   onPickLocation,
 }) {
@@ -254,11 +256,16 @@ export default function AddressMapModal({
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    const safeStreet =
+      form.street.trim() ||
+      `Pinned Location (${Number(form.lat).toFixed(4)}, ${Number(form.lng).toFixed(4)})`;
+    const safeNickname = form.nickname.trim() || form.type || "Home";
+
     if (pickOnly && onPickLocation) {
       onPickLocation({
-        street: form.street,
-        city: form.city,
-        governorate: form.governorate,
+        street: safeStreet,
+        city: form.city.trim(),
+        governorate: form.governorate.trim(),
         lat: form.lat,
         lng: form.lng,
       });
@@ -269,7 +276,11 @@ export default function AddressMapModal({
     try {
       const res = await api("/addresses", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          nickname: safeNickname,
+          street: safeStreet,
+        }),
       });
       setForm({
         nickname: "",
@@ -306,7 +317,7 @@ export default function AddressMapModal({
     `${form.lat},${form.lng}`
   )}&t=${mapStyle === "y" ? "k" : "m"}&z=15&output=embed`;
 
-  return (
+  const modalNode = (
     <div className="gaya-modal-backdrop" onClick={onClose}>
       <div className="gaya-modal" onClick={(e) => e.stopPropagation()}>
         <div className="gaya-modal-head">
@@ -365,7 +376,6 @@ export default function AddressMapModal({
               <label>
                 {t("addressName")}
                 <input
-                  required
                   placeholder="Home"
                   value={form.nickname}
                   onChange={(e) => setForm({ ...form, nickname: e.target.value })}
@@ -386,8 +396,7 @@ export default function AddressMapModal({
             <label>
               {t("street")}
               <input
-                required
-                placeholder="128 Tahrir St"
+                placeholder="128 Tahrir St (or tap on map)"
                 value={form.street}
                 onChange={(e) => setForm({ ...form, street: e.target.value })}
               />
@@ -435,7 +444,14 @@ export default function AddressMapModal({
           <div className="saved-mini-list">
             <small>{t("savedListTitle")}</small>
             {addresses.map((a) => (
-              <div key={a._id} className="saved-mini-item">
+              <div
+                key={a._id}
+                className="saved-mini-item clickable"
+                onClick={() => {
+                  onSelectSaved?.(a._id);
+                  onClose();
+                }}
+              >
                 <div>
                   <b>{a.nickname}</b>
                   <span>
@@ -444,7 +460,14 @@ export default function AddressMapModal({
                     {a.city ? `, ${a.city}` : ""}
                   </span>
                 </div>
-                <button type="button" className="btn-del-mini" onClick={() => handleDelete(a._id)}>
+                <button
+                  type="button"
+                  className="btn-del-mini"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(a._id);
+                  }}
+                >
                   <Trash2 size={14} />
                 </button>
               </div>
@@ -454,4 +477,6 @@ export default function AddressMapModal({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalNode, document.body) : modalNode;
 }

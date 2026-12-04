@@ -860,9 +860,10 @@ button, .primary, .secondary, .panel, .stats > div, .pickup-card, .reward-card, 
 @keyframes gayaSpin { to { transform: rotate(360deg); } }
 
 /* HABIBA — Map Picker Modal & Embedded Preview */
-.addr-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.addr-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.addr-actions-row { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-.btn-map-open, .pickup-map-btn {
+.btn-map-open, .btn-manual-open, .pickup-map-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -873,6 +874,33 @@ button, .primary, .secondary, .panel, .stats > div, .pickup-card, .reward-card, 
   font-weight: 700;
   cursor: pointer;
 }
+
+.btn-manual-open {
+  padding: 5px 11px;
+  font-size: 12px;
+  background: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn-manual-open:hover, .btn-manual-open.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.addr-manual-box {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: 14px;
+  background: var(--surface-alt);
+}
+
+.addr-manual-actions { display: flex; justify-content: flex-end; }
+.saved-mini-item.clickable { cursor: pointer; }
+.saved-mini-item.clickable:hover { border: 1px solid var(--accent); background: var(--accent-soft); }
 
 .btn-map-open { padding: 5px 11px; font-size: 12px; }
 .pickup-map-btn { padding: 3px 9px; font-size: 11.5px; }
