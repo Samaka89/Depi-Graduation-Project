@@ -3945,3 +3945,276 @@ button:focus-visible {
 [dir="rtl"][data-bs-theme="dark"] .gaya-app .side {
   border-left-color: #2a3647;
 }
+
+
+/* ============================================================================
+ * V2 PREMIUM ECO-TECH VISUAL ELEVATION (LANDING + CUSTOMER + MICRO-POLISH)
+ * ========================================================================== */
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd8ce;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9bb5a2;
+}
+
+[data-bs-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #2b3c4f;
+}
+
+[data-bs-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #3c546e;
+}
+
+/* Smooth focus rings on all inputs, selects, textareas */
+.form input:focus,
+.form select:focus,
+.form textarea:focus,
+.authbox input:focus,
+.filter select:focus {
+  outline: none;
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+}
+
+/* ── Landing Page Elevation ─────────────────────────────────────────────── */
+.home-links a {
+  position: relative;
+  padding: 6px 2px;
+}
+
+.home-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #16a34a, #22c55e);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.22s ease;
+}
+
+.home-links a:hover::after {
+  transform: scaleX(1);
+}
+
+.home-pill {
+  border: 1px solid #ccead2;
+  letter-spacing: 0.3px;
+}
+
+.home-hero h1 span {
+  background: linear-gradient(120deg, #0d631b 0%, #16a34a 55%, #10b981 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-bs-theme="dark"] .home-hero h1 span {
+  background: linear-gradient(120deg, #4ade80 0%, #22c55e 55%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.home-scorecard {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid #d7eadb;
+  box-shadow: 0 24px 55px rgba(13, 99, 27, 0.12);
+}
+
+.home-scorecard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 65px rgba(13, 99, 27, 0.16);
+}
+
+.home-stats-grid > div {
+  background: #ffffff;
+  border: 1px solid #e3eee5;
+  border-radius: 16px;
+  padding: 18px 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.03);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.home-stats-grid > div:hover {
+  transform: translateY(-3px);
+  border-color: #9ed9ab;
+  box-shadow: 0 12px 26px rgba(13, 99, 27, 0.09);
+}
+
+.home-stats-grid strong {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-bs-theme="dark"] .home-stats-grid > div {
+  background: #162333;
+  border-color: #27394d;
+}
+
+[data-bs-theme="dark"] .home-stats-grid > div:hover {
+  border-color: #22c55e;
+}
+
+.home-card {
+  border-radius: 18px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.home-card:hover {
+  transform: translateY(-5px);
+  border-color: #a7dbb2;
+}
+
+.home-card .home-icon-box {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
+}
+
+.home-card:hover .home-icon-box {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+.home-card.featured {
+  background: linear-gradient(135deg, #0b5a18 0%, #168039 58%, #047857 100%);
+  border: 0;
+  box-shadow: 0 18px 40px rgba(13, 99, 27, 0.24);
+}
+
+.home-faq-item {
+  border-radius: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-faq-item[open] {
+  border-color: #16a34a;
+  box-shadow: 0 10px 24px rgba(13, 99, 27, 0.08);
+}
+
+.home-faq-item summary svg {
+  transition: transform 0.22s ease;
+}
+
+.home-faq-item[open] summary svg {
+  transform: rotate(180deg);
+  color: #16a34a;
+}
+
+.home-cta {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(74, 222, 128, 0.18), transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(16, 185, 129, 0.16), transparent 45%),
+    linear-gradient(135deg, #0b5517 0%, #15803d 100%);
+}
+
+.home-cta-btn {
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+}
+
+.home-cta-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+}
+
+/* ── Customer Workspace Polish ──────────────────────────────────────────── */
+.gaya-app .nav {
+  border-radius: 12px;
+  transition: transform 0.16s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.gaya-app .nav:hover {
+  transform: translateX(3px);
+}
+
+[dir="rtl"] .gaya-app .nav:hover {
+  transform: translateX(-3px);
+}
+
+.gaya-app .nav.active {
+  background: linear-gradient(90deg, #e5f5e8 0%, #effaf1 100%);
+  box-shadow: inset 3px 0 0 #0d631b;
+}
+
+[dir="rtl"] .gaya-app .nav.active {
+  background: linear-gradient(270deg, #e5f5e8 0%, #effaf1 100%);
+  box-shadow: inset -3px 0 0 #0d631b;
+}
+
+[data-bs-theme="dark"] .gaya-app .nav.active {
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.22) 0%, rgba(34, 197, 94, 0.08) 100%);
+  box-shadow: inset 3px 0 0 #4ade80;
+}
+
+[dir="rtl"][data-bs-theme="dark"] .gaya-app .nav.active,
+[data-bs-theme="dark"][dir="rtl"] .gaya-app .nav.active {
+  background: linear-gradient(270deg, rgba(34, 197, 94, 0.22) 0%, rgba(34, 197, 94, 0.08) 100%);
+  box-shadow: inset -3px 0 0 #4ade80;
+}
+
+.stats > div {
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+}
+
+.stats > div:hover {
+  transform: translateY(-3px);
+  border-color: #9dd8aa;
+}
+
+.stats b {
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup-card:hover,
+.reward-card:hover,
+.bin-qty-card:hover {
+  transform: translateY(-2px);
+  border-color: #9dd8aa;
+}
+
+[data-bs-theme="dark"] .pickup-card:hover,
+[data-bs-theme="dark"] .reward-card:hover,
+[data-bs-theme="dark"] .stats > div:hover {
+  border-color: #22c55e;
+}
+
+.rewards-hero .points {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.rewards-hero .points::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
+  pointer-events: none;
+}
+
+.tier-pill {
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
