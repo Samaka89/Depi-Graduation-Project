@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: YOUSSEF — ADMIN/SHARED: NOT FOUND PAGE (404)
+// ============================================================================
 import { NavLink } from "react-router-dom";
 import { Leaf, ArrowLeft, SearchX, Languages } from "lucide-react";
 import ThemeToggle from "../ThemeToggle";

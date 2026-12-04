@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: AUTH (Sign In, Register, Forgot/Reset Password & OTP)
+// ============================================================================
 import { useState } from "react";
 import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import emailjs from "@emailjs/browser";

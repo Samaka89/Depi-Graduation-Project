@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: MAP (Interactive Leaflet + Google Tile Picker Modal)
+// ============================================================================
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import { Crosshair, Globe, Layers, MapPin, Trash2, X } from "lucide-react";

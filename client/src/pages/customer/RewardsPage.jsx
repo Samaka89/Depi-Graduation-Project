@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: MOHAMED — CLIENT: REWARD & IMPACT POINTS
+// ============================================================================
 import { useState } from "react";
 import { Gift } from "lucide-react";
 import { api } from "../../api";

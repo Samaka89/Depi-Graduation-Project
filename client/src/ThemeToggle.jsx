@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: SAMA — CLIENT: DARK MODE (Theme Toggle Button)
+// ============================================================================
 import { Moon, Sun } from "lucide-react";
 
 export default function ThemeToggle({ dark, onToggle, className = "" }) {

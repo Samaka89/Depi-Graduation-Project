@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: SAMA — CLIENT: PICK UP (Schedule Pickup & Eco Estimator)
+// ============================================================================
 import { useState } from "react";
 import { Recycle, Sparkles } from "lucide-react";
 import { api } from "../../api";

@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: AUTH SHELL & PASSWORD CHECKLIST
+// ============================================================================
 import { Leaf, CheckCircle2, Circle, Languages } from "lucide-react";
 import ThemeToggle from "../ThemeToggle";
 import { useLang } from "../i18n";

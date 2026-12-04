@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: YOUSSEF — ADMIN: BIN REQUESTS (Approve, Deliver & Inspect Orders)
+// ============================================================================
 import { useState } from "react";
 import { adminApi } from "../api";
 import { useAutoRefresh } from "../sync";

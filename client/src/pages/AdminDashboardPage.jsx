@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: YOUSSEF — ADMIN: DASHBOARD (KPIs, Trends, Breakdown & A4 PDF Report)
+// ============================================================================
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Users, Truck, DollarSign, ShieldCheck, Download, Leaf, TrendingUp, Recycle } from "lucide-react";

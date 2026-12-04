@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: ZEYAD — ADMIN: CRUD CONSOLE (Users, Drivers, Factories, Smart Bins)
+// ============================================================================
 import { useEffect, useState } from "react";
 import { adminApi } from "../api";
 import { useAutoRefresh } from "../sync";

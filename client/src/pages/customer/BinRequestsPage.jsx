@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: BIN REQUEST (Customer Bin Orders & Smart Bins)
+// ============================================================================
 import { useState } from "react";
 import { Package } from "lucide-react";
 import { api } from "../../api";

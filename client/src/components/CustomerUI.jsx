@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: SAMA — CLIENT: SHARED CUSTOMER UI (Overview, Pick Up, History Cards)
+// ============================================================================
 import { useLang } from "../i18n";
 
 export function PageHead({ tag, title, desc, action }) {

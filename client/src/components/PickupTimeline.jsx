@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: SAMA — CLIENT: PICK UP & PICK UP HISTORY (Live 5-Stage Timeline)
+// ============================================================================
 import { Award, Check, CheckCircle2, Clock, Truck, UserCheck, XCircle } from "lucide-react";
 import { useLang } from "../i18n";
 

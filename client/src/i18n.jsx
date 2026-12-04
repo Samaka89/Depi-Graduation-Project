@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: YOUSSEF — SHARED: EN/AR TRANSLATION & RTL PROVIDER
+// ============================================================================
 import { createContext, useContext, useEffect, useState } from "react";
 
 const TEXTS = {

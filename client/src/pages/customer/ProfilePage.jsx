@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: MOHAMED — CLIENT: PROFILE SETTINGS
+// ============================================================================
 import { useState } from "react";
 import { api } from "../../api";
 import { useLang } from "../../i18n";

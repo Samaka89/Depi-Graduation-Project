@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: BIN REQUEST (Smart Bins Strip Selector)
+// ============================================================================
 import { MapPin, Recycle } from "lucide-react";
 import { useLang } from "../i18n";
 

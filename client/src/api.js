@@ -1,3 +1,8 @@
+// ============================================================================
+// SHARED API CLIENTS
+//   - Customer `api()` (fetch + user token): HABIBA / SAMA / MOHAMED
+//   - Admin `adminApi` (axios + isolated admin token): YOUSSEF (END POINT admin) & ZEYAD
+// ============================================================================
 import axios from "axios";
 import { notifyDataChanged } from "./sync";
 
@@ -41,6 +46,7 @@ export async function api(path, options = {}) {
   return data;
 }
 
+// ── YOUSSEF: Isolated Admin Endpoint Client (adminApi) ───────────────────────
 export const adminApi = axios.create({
   baseURL: API,
   withCredentials: true,

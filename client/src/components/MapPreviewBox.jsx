@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: MAP (Embedded Location Preview Card)
+// ============================================================================
 import { ExternalLink, MapPin } from "lucide-react";
 
 export default function MapPreviewBox({ lat, lng, query = "", label = "", height = 185 }) {

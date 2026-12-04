@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: YOUSSEF — ADMIN: END POINT ADMIN (Isolated Admin Login /eco-ctrl-74x)
+// ============================================================================
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { adminApi } from "../api";

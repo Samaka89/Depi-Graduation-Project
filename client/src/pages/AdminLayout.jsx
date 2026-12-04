@@ -1,3 +1,7 @@
+// ============================================================================
+// OWNER: YOUSSEF (Admin Console Shell, Sidebar, EN/AR & Dark Mode Controls)
+//      + ZEYAD (Admin Notifications Bell & Dropdown — lines ~34–50, 174–218)
+// ============================================================================
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { adminApi } from "../api";
@@ -29,6 +33,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
     setBellOpen(false);
   }, [pathname]);
 
+  // ── ZEYAD: Admin Notifications Fetch & Mark All Read ────────────────────────
   useAutoRefresh(() => {
     adminApi
       .get("/admin/notifications")
@@ -169,6 +174,7 @@ export default function AdminLayout({ user, setUser, dark, toggleDark }) {
               </span>
             </button>
 
+            {/* ── ZEYAD: Admin Notifications Bell & Dropdown ── */}
             <button
               type="button"
               onClick={() => setBellOpen(!bellOpen)}

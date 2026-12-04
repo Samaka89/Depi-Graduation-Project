@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: SAMA — CLIENT: OVERVIEW & PICK UP HISTORY (Pickup Cards List)
+// ============================================================================
 import { useState } from "react";
 import { MapPin, Package, Recycle } from "lucide-react";
 import { useLang } from "../i18n";

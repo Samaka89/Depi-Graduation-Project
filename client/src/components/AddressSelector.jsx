@@ -1,3 +1,6 @@
+// ============================================================================
+// OWNER: HABIBA — CLIENT: MAP (Address Dropdown + Live Map Preview + Picker)
+// ============================================================================
 import { MapPin } from "lucide-react";
 import { useLang } from "../i18n";
 import MapPreviewBox from "./MapPreviewBox";

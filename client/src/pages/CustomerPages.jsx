@@ -1,3 +1,7 @@
+// ============================================================================
+// OWNER: SAMA (Customer Workspace Shell, Overview/Pick Up/History Navigation)
+//      + MOHAMED (Customer Notifications Bell & Dropdown — lines ~45–68, 138–176)
+// ============================================================================
 import { useState } from "react";
 import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import {
@@ -38,6 +42,7 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
   const { lang, toggleLang, t } = useLang();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // ── MOHAMED: Customer Notifications Fetch & Read State ──────────────────────
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [bellOpen, setBellOpen] = useState(false);
@@ -133,6 +138,7 @@ export default function CustomerShell({ user, setUser, dark, toggleDark }) {
               <Languages size={15} /> {lang === "ar" ? "EN" : "عربي"}
             </button>
 
+            {/* ── MOHAMED: Customer Notifications Bell & Dropdown ── */}
             <div className="notif-wrap">
               <button
                 type="button"

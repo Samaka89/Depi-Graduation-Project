@@ -1,3 +1,11 @@
+// ============================================================================
+// MASTER APPLICATION ROUTER & TEAM OWNERSHIP MAP
+//   - SAMA    : Dark Mode state + Customer Shell (Overview, Pick Up, History)
+//   - MOHAMED : Landing Page (/home, /), Notifications, Rewards, Profile
+//   - HABIBA  : Auth (/auth, /forgot-password, /reset-password), Map, Bin Requests
+//   - ZEYAD   : Admin Notifications + Users / Drivers / Factories / Smart Bins
+//   - YOUSSEF : Admin Endpoint (/eco-ctrl-74x), Dashboard, Pickups, Bin Requests, 404, EN/AR
+// ============================================================================
 import { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { adminApi, api, getAdminToken, getUserToken } from "./api";
@@ -18,6 +26,7 @@ export default function App() {
   const [customerUser, setCustomerUser] = useState(null);
   const [adminUser, setAdminUser] = useState(null);
   const [ready, setReady] = useState(false);
+  // ── SAMA: Dark Mode Theme State & Persistence ────────────────────────────────
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
 
   const toggleDark = () => setDark((d) => !d);
